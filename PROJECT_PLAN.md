@@ -22,7 +22,7 @@ The original January 2, 2027 deadline is flexible. Prioritize correctness, learn
 
 ## Proposed architecture and stack
 
-The repository, local tools, and Gemini Developer API access from the local Python diagnostic have been verified. The owner-run Supabase diagnostic verified TLS through the session pooler, 768-dimensional pgvector storage and cosine ranking, and transaction rollback. The owner confirmed a Vercel Hobby account with GitHub integration and a prior deployment. Deployed VeriScope behavior remains pending.
+The repository, local tools, and Gemini Developer API access from the local Python diagnostic have been verified. The owner-run Supabase diagnostic verified TLS through the session pooler, 768-dimensional pgvector storage and cosine ranking, and transaction rollback. The owner confirmed the initial public VeriScope deployment on Vercel Hobby. Actual Vercel runtime and deployed service connectivity remain pending.
 
 | Area | Proposed implementation |
 | --- | --- |
@@ -45,7 +45,7 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | 4 | Evaluation and dashboard | Run separate automated retrieval and generation evaluation and publish reproducible configuration comparisons from measured results. Show metric definitions, configuration identifiers, split details, and sample counts in the dashboard. |
 | 5 | Public MVP | Verify the playground and dashboard at the public Vercel URL. Exercise the main user journey, citation links, and failure handling. Confirm deployment checks, request limits, and quota safeguards. |
 
-Checkpoint 1.2 technical verification is complete. Checkpoint 1.3 is in progress. After review of the local web foundation, deploy `apps/web/` to Vercel Hobby, verify the homepage and health route, and run bounded Supabase and Gemini smoke checks from the deployed Node.js runtime. [Checkpoint 1.3 progress](PROGRESS.md#phase-13--vercel-application-foundation-in-progress)
+Checkpoint 1.2 technical verification is complete. The initial public deployment in checkpoint 1.3 is complete based on owner evidence. Checkpoint 1.3.4 adds a temporary authenticated diagnostic. Checkpoint 1.3 stays open through independent review, an authenticated run verifying Node.js 24.x, Gemini and Supabase, and diagnostic disablement. [Checkpoint 1.3 progress](PROGRESS.md#phase-13--vercel-application-foundation-in-progress)
 
 ## Evaluation protocol
 
