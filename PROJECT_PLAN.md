@@ -22,13 +22,13 @@ The original January 2, 2027 deadline is flexible. Prioritize correctness, learn
 
 ## Proposed architecture and stack
 
-The repository, local tools, and Gemini Developer API access from the local Python diagnostic have been verified. The owner-run Supabase diagnostic verified TLS through the session pooler, 768-dimensional pgvector storage and cosine ranking, and transaction rollback. Vercel runtime compatibility and deployed application behavior are pending.
+The repository, local tools, and Gemini Developer API access from the local Python diagnostic have been verified. The owner-run Supabase diagnostic verified TLS through the session pooler, 768-dimensional pgvector storage and cosine ranking, and transaction rollback. The owner confirmed a Vercel Hobby account with GitHub integration and a prior deployment. Deployed VeriScope behavior remains pending.
 
 | Area | Proposed implementation |
 | --- | --- |
 | Repository | One repository with `apps/web/` for the web app and `pipeline/` for offline work. |
 | Offline processing | Python for corpus ingestion, chunking, embedding, indexing, experiments, and evaluation. |
-| Online application | Next.js, TypeScript, and Tailwind CSS. Next.js server-side routes validate requests, retrieve evidence, and call generation. |
+| Online application | Next.js App Router, TypeScript, and Tailwind CSS in `apps/web/`, targeting Node.js 24.x. Next.js server-side routes will validate requests, retrieve evidence, and call generation. |
 | Persistence and retrieval | Supabase PostgreSQL for document and passage metadata and pgvector for dense search. Select a lightweight online BM25 implementation after verifying deployment and corpus constraints. Fuse ranked lists with RRF. |
 | Models | Initially use Gemini Embedding 2 (`gemini-embedding-2`) at 768 dimensions and Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`). Confirm deployed access and evaluate quality before relying on the models for the MVP. |
 | Evaluation dashboard | Recharts visualizes measured evaluation artifacts. Run experiments offline. |
@@ -45,7 +45,7 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | 4 | Evaluation and dashboard | Run separate automated retrieval and generation evaluation and publish reproducible configuration comparisons from measured results. Show metric definitions, configuration identifiers, split details, and sample counts in the dashboard. |
 | 5 | Public MVP | Verify the playground and dashboard at the public Vercel URL. Exercise the main user journey, citation links, and failure handling. Confirm deployment checks, request limits, and quota safeguards. |
 
-Checkpoint 1.2 technical verification is complete. Phase 1 continues with deployed Supabase and Gemini smoke checks from the Vercel server runtime. [Checkpoint 1.2 results](PROGRESS.md#phase-12--supabase-and-pgvector-verification-completed)
+Checkpoint 1.2 technical verification is complete. Checkpoint 1.3 is in progress. After review of the local web foundation, deploy `apps/web/` to Vercel Hobby, verify the homepage and health route, and run bounded Supabase and Gemini smoke checks from the deployed Node.js runtime. [Checkpoint 1.3 progress](PROGRESS.md#phase-13--vercel-application-foundation-in-progress)
 
 ## Evaluation protocol
 

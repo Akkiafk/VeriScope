@@ -17,6 +17,7 @@ dist/
 # Node.js, Next.js, and Vercel
 node_modules/
 .next/
+next-env.d.ts
 out/
 coverage/
 *.tsbuildinfo

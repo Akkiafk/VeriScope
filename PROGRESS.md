@@ -8,8 +8,8 @@
 | Local development tools | Verified | macOS on Apple Silicon (arm64), Git 2.39.5, Node.js 24.15.0, npm 11.12.1, and Python 3.13.5 through `python3`. |
 | Codex setup | Completed | The project owner reported that the extension was installed and read-only repository inspection succeeded. |
 | Foundation documentation | Completed | The independent review approved the documentation with minor corrections. Commit `4b39e44` incorporates the corrections. |
-| External service verification | Partial | Local Gemini Developer API access and authenticated Supabase session-pooler connectivity, vector storage, and rollback were verified. Vercel runtime checks are pending. |
-| Application deployment | Pending | The Vercel application and deployed smoke checks are pending. |
+| External service verification | Partial | Local Gemini Developer API access and authenticated Supabase session-pooler connectivity, vector storage, and rollback were verified. The owner confirmed Vercel Hobby access. Deployed runtime checks are pending. |
+| Application deployment | Pending | Task #008 established the local Next.js foundation. Vercel deployment and deployed smoke checks are pending. |
 
 - The working tree was clean on `main` at foundation commit `4b39e44` before Phase 1.1 changes.
 - The original January 2, 2027 deadline is flexible.
@@ -71,8 +71,46 @@ pgvector PASS | 3 stored vectors, 768 dimensions, cosine distances A=0 B=1 C=2, 
 
 The first authenticated attempts stopped during URI validation. The owner identified unexpected characters, including an `@`, in the parsed hostname. Correcting the local connection configuration resolved the issue. Use the session pooler URI and percent-encode special characters in the password component, for example `@` as `%40`, `%` as `%25`, and `/` as `%2F`. Encode the raw password once before inserting it into the URI. [PostgreSQL connection URI documentation](https://www.postgresql.org/docs/17/libpq-connect.html#LIBPQ-CONNSTRING-URIS)
 
+## Phase 1.3 — Vercel application foundation (in progress)
+
+- For Task #008, the project owner confirmed an existing Vercel Hobby account, GitHub integration, and a previously deployed YouTube RAG project. The owner observed the following account usage in the Vercel dashboard.
+
+| Meter | Observed usage | Dashboard allowance |
+| --- | --- | --- |
+| CDN requests | 65 | 1 million |
+| Deployment storage | 260.17 kB | 10 GB |
+| Fast data transfer | 1.49 MB | 100 GB |
+
+- Task #008 started from a clean `main` at `0c0a1cd`. The new `apps/web/` application serves a responsive VeriScope landing page and `GET /api/health` on the Node.js runtime. The health route returns HTTP 200 with `{"status":"ok"}`. It exercises the application process alone. The npm manifest and lockfile pin the app stack, and the Git ignore rules cover environment files, dependencies, and generated build and type outputs.
+- The local toolchain is Node.js 24.15.0 and npm 11.12.1. The manifest selects Node.js `24.x`, which Vercel supports for builds and functions. Vercel manages minor and patch versions. [Vercel Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+- Direct dependencies are Next.js 16.5.3, React 19.3.1, and React DOM 19.3.1. Development dependencies are TypeScript 6.0.3, Tailwind CSS 4.3.5, `@tailwindcss/postcss` 4.3.5, PostCSS 8.5.35, ESLint 10.17.0, `@eslint/js` 10.0.1, `@next/eslint-plugin-next` 16.5.3, `typescript-eslint` 8.79.0, `@types/node` 24.19.5, `@types/react` 19.3.4, and `@types/react-dom` 19.3.0.
+
+### Task #008 local verification
+
+Run npm commands from `apps/web/` and Python and Git commands from the repository root.
+
+| Check | Result |
+| --- | --- |
+| `npm install` | Passed with registry access. npm reported zero vulnerabilities in the final install. |
+| `npm ci --offline --no-audit` | Passed using the populated npm cache. Lockfile v3 matched the manifest and includes Linux x64 native package entries. |
+| `npm run lint` | Passed with zero errors or warnings. |
+| `npm run typecheck` | Passed after generating Next.js route types. |
+| `npm run build` | Passed with webpack. The build prerendered `/` and emitted `/api/health` as a server route. |
+| `npm run start -- --hostname 127.0.0.1 --port 60097` and local HTTP GET `/` | Passed with HTTP 200. The response included the branding, title, description, status, viewport metadata, and stylesheet with the responsive rule. |
+| Local HTTP GET `/api/health` against the same production server | Passed with HTTP 200, `application/json`, and `{"status":"ok"}`. The response omitted the framework header. |
+| `.venv/bin/python -m pytest -q pipeline/tests` | Passed all 67 offline tests on Python 3.13.5. |
+| `git diff --check`, `git check-ignore`, and `git status --short` | Whitespace and ignore checks passed. Git status listed the app source, configurations, lockfile, and documentation and ignore-rule changes. |
+
+The first install could not resolve the npm registry from the sandbox. An approved network retry resolved that. The initial ESLint 9 install reported end-of-life status, and an in-place upgrade hit npm peer resolution errors. A clean install of the final ESLint 10 setup passed. Turbopack could not bind its PostCSS worker socket, so the app uses Next.js's built-in webpack mode. Local HTTP smoke tests passed once loopback access was approved.
+
+### Tasks #009 and #010 — React lint review and remediation
+
+- Task #009 requested changes because the flat ESLint configuration enabled 22 Next.js and 20 TypeScript rules with zero React or React Hooks rules. Task #010 added `eslint-plugin-react-x@5.30.10` and `eslint-plugin-react-hooks@7.1.1`. Published metadata declared React X peers of `*` for ESLint and TypeScript and Node.js `>=20.19.0`. React Hooks declared an ESLint range including `^10.0.0` and Node.js `>=18`. The strict install and clean install succeeded on Node.js 24.15.0 and ESLint 10.17.0. Existing locked package versions were preserved.
+- Effective configuration for both `app/page.tsx` and `app/api/health/route.ts` enabled 22 Next.js, 20 TypeScript, 35 React X, and 2 React Hooks rules. In-memory probes reported errors for conditional hooks, explicit `any`, and missing React list keys. They reported warnings for missing effect dependencies and raw `img` usage. Valid JSX with the automatic runtime produced zero diagnostics.
+- `npm ci` with the populated offline cache and strict peer checks, `npm ls --all`, `npm run lint`, `npm run typecheck`, and the webpack production build passed. Production HTTP smoke tests returned 200 for the homepage and 200 with JSON `{"status":"ok"}` for `/api/health`. All 67 Python offline tests passed. Git whitespace checks passed and status showed the expected uncommitted application and documentation changes.
+
 ## Blockers and next checkpoint
 
 - The cause of the earlier SQL Editor temporary-table error, SQLSTATE `42P01` (undefined table), remains unresolved.
 - The local `sslmode=require` setting encrypts traffic and leaves server identity unverified. [PostgreSQL SSL modes](https://www.postgresql.org/docs/17/libpq-ssl.html#LIBPQ-SSL-PROTECTION)
-- The next checkpoint is to verify Supabase and Gemini connectivity from the deployed Vercel server runtime. The production database schema and retrieval pipeline are unimplemented. Retrieval and generation quality remain unevaluated.
+- Checkpoint 1.3 remains open. After owner review, deploy with the Vercel project root set to `apps/web/` and verify the build, homepage, health route, and runtime there. Then run bounded, protected Supabase and Gemini smoke checks. VeriScope deployment behavior, service connectivity from Vercel, and sustained quota behavior remain unverified.
