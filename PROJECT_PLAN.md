@@ -1,0 +1,64 @@
+# VeriScope project plan
+
+## Objective
+
+Build and publicly deploy a research-paper retrieval-augmented generation (RAG) system with reproducible evaluation and experiments. The project demonstrates practical AI engineering, information retrieval, evaluation, software engineering, and deployment skills for SWE, MLE, and AI Engineer roles.
+
+The original January 2, 2027 deadline is flexible. Prioritize correctness, learning, maintainability, and a working MVP.
+
+## MVP scope
+
+- Use QASPER research papers as the initial corpus and preserve attribution and passage provenance.
+- Implement baseline dense retrieval, BM25, and hybrid retrieval with Reciprocal Rank Fusion (RRF).
+- Generate grounded answers with citations to identifiable papers and supporting passages.
+- Automate retrieval and generation evaluation separately. Compare configurations using reproducible, measured results on held-out data.
+- Provide an interactive research playground and an evaluation dashboard on a functional public website.
+
+## Non-goals
+
+- Self-hosted large models or an always-running application backend.
+- Paid infrastructure without explicit approval.
+- Expansion beyond the initial corpus, model fine-tuning, or optimization before baseline measurement.
+
+## Proposed architecture and stack
+
+This is a proposal. The repository and local tools have been verified. Service connectivity, runtime compatibility, and application behavior are pending.
+
+| Area | Proposed implementation |
+| --- | --- |
+| Repository | One repository with `apps/web/` for the web app and `pipeline/` for offline work. |
+| Offline processing | Python for corpus ingestion, chunking, embedding, indexing, experiments, and evaluation. |
+| Online application | Next.js, TypeScript, and Tailwind CSS. Next.js server-side routes validate requests, retrieve evidence, and call generation. |
+| Persistence and retrieval | Supabase PostgreSQL for document and passage metadata and pgvector for dense search. Select a lightweight online BM25 implementation after verifying deployment and corpus constraints. Fuse ranked lists with RRF. |
+| Models | Gemini APIs for embeddings and generation, subject to model access, compatibility, and quotas. |
+| Evaluation dashboard | Recharts visualizes measured evaluation artifacts. Run experiments offline. |
+| Testing and deployment | Pytest, web build and runtime checks, GitHub Actions CI, and Vercel deployment. Codex is the primary implementation agent. |
+
+## Roadmap and acceptance criteria
+
+| Phase | Milestone | Acceptance criteria |
+| --- | --- | --- |
+| 0 | Project foundation | Repository and Codex setup recorded. Foundation documentation passes human review. |
+| 1 | Minimal connected Vercel deployment | A minimal app runs at a Vercel URL. Its deployed server runtime completes bounded smoke checks against Supabase PostgreSQL with pgvector and the intended Gemini embedding and generation APIs. Verify model access, embedding dimensions, runtime compatibility, and applicable quotas. Keep credentials server-side and restrict quota-consuming smoke checks. Record observed results and outstanding limits before starting the RAG pipeline. |
+| 2 | QASPER ingestion and retrieval | Verify dataset terms and attribution obligations before ingestion or redistribution. Record dataset version and split policy. Ingest a reproducible corpus with paper and passage IDs. Verify dense, BM25, and RRF results against fixtures and establish measured retrieval baselines. |
+| 3 | Grounded research playground | Accept a question, retrieve evidence, and generate an answer whose citations resolve to the supporting passages. Cover insufficient evidence, invalid input, and upstream failures. Verify end to end with representative questions. |
+| 4 | Evaluation and dashboard | Run separate automated retrieval and generation evaluation and publish reproducible configuration comparisons from measured results. Show metric definitions, configuration identifiers, split details, and sample counts in the dashboard. |
+| 5 | Public MVP | Verify the playground and dashboard at the public Vercel URL. Exercise the main user journey, citation links, and failure handling. Confirm deployment checks, request limits, and quota safeguards. |
+
+## Evaluation protocol
+
+- Verify the QASPER split layout and record train, development, and held-out assignments. Check for paper overlap across splits and use paper-level grouping when defining custom splits. Use development data for tuning and keep held-out examples for final measurement.
+- Index paper text according to a documented corpus policy and exclude evaluation questions from the index. Supply evaluation questions as normal query inputs during evaluation. Keep held-out questions out of tuning. Keep reference answers and gold evidence annotations unavailable to the system under evaluation and use them only for scoring.
+- Measure retrieval against labeled evidence independently of the generator. Candidate metrics include Recall@k and MRR. Evaluate generation separately for answer quality, groundedness, and citation support using a documented scoring procedure.
+- Fix configurations before held-out runs. Record corpus version, split IDs, model and retrieval settings, evaluation method, sample counts, and failures. Use shared questions and comparable settings when attributing differences to a configuration change.
+
+## Key risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Service access, quotas, or runtime incompatibility | Verify deployed connectivity first. Record supported runtimes, model IDs, dimensions, quotas, and observed behavior. |
+| Dataset licensing, attribution, or redistribution limits | Verify terms and permissions for paper text and evaluation artifacts before public release. |
+| Leakage or misleading comparisons | Audit split boundaries and prompt inputs, fix configurations, and record the scoring method and run metadata. |
+| Unsupported claims or broken citations | Preserve passage provenance and verify that citations resolve and support the answer. |
+| Abuse, timeouts, or quota exhaustion | Bound requests, handle upstream failures, and verify public safeguards before launch. |
+| BM25 performance in a serverless runtime | Measure latency and resource use on corpus-sized inputs before choosing the serving path. |

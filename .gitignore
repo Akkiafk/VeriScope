@@ -1,0 +1,48 @@
+# Python environments, caches, and build outputs
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Node.js, Next.js, and Vercel
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+.vercel/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+.envrc
+secrets/
+.secrets/
+*.pem
+*.key
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+._*
+
+# Local corpus and generated indexes
+/data/raw/
+/data/processed/
+/data/indexes/
+/pipeline/data/raw/
+/pipeline/data/processed/
+/pipeline/data/indexes/
