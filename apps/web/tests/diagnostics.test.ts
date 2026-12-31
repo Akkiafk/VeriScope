@@ -141,36 +141,36 @@ const invalidApiKeys = {
 };
 
 const configCases = [
-  ["GEMINI_API_KEY_MISSING", { GEMINI_API_KEY: undefined }],
-  ["GEMINI_API_KEY_MISSING", { GEMINI_API_KEY: "" }],
-  ["DB_URL_MISSING", { SUPABASE_DIAGNOSTICS_DB_URL: undefined }],
-  ["DB_URL_INVALID_URL", { SUPABASE_DIAGNOSTICS_DB_URL: `invalid ${uri}` }],
-  ["DB_URL_INVALID_SCHEME", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgresql:", "postgres:") }],
-  ["DB_URL_INVALID_HOST", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("pooler.supabase.com", "example.test") }],
-  ["DB_URL_INVALID_PORT", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace(":6543", ":5432") }],
-  ["DB_URL_QUERY_PRESENT", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}?sslmode=disable` }],
-  ["DB_URL_FRAGMENT_PRESENT", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}#${headerSecret}` }],
-  ["DB_URL_INVALID_USERNAME_ENCODING", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgres.fixture", "%ZZ") }],
-  ["DB_URL_INVALID_PASSWORD_ENCODING", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("%40", "%ZZ") }],
-  ["DB_URL_INVALID_DATABASE_ENCODING", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}%ZZ` }],
-  ["DB_URL_INVALID_USERNAME", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgres.fixture", "postgres") }],
-  ["DB_URL_MISSING_PASSWORD", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace(":fake%40password", "") }],
-  ["DB_URL_INVALID_DATABASE", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}/extra` }],
-  ["DB_URL_PASSWORD_CONTAINS_NUL", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("%40", "%00") }],
-  ["CA_PEM_MISSING", { SUPABASE_DIAGNOSTICS_CA_PEM: undefined }],
-  ["CA_PEM_INVALID_CERTIFICATE", { SUPABASE_DIAGNOSTICS_CA_PEM: rawError }],
-  ["CA_PEM_NOT_CA", {}, (t: TestContext) => t.mock.getter(X509Certificate.prototype, "ca", () => false)],
-  ["CA_PEM_NOT_YET_VALID", {}, (t: TestContext) =>
+  ["missing Gemini key", { GEMINI_API_KEY: undefined }],
+  ["empty Gemini key", { GEMINI_API_KEY: "" }],
+  ["missing database URI", { SUPABASE_DIAGNOSTICS_DB_URL: undefined }],
+  ["malformed database URI", { SUPABASE_DIAGNOSTICS_DB_URL: `invalid ${uri}` }],
+  ["wrong database URI scheme", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgresql:", "postgres:") }],
+  ["wrong pooler hostname", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("pooler.supabase.com", "example.test") }],
+  ["wrong pooler port", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace(":6543", ":5432") }],
+  ["database URI with a query", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}?sslmode=disable` }],
+  ["database URI with a fragment", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}#${headerSecret}` }],
+  ["invalid username encoding", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgres.fixture", "%ZZ") }],
+  ["invalid password encoding", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("%40", "%ZZ") }],
+  ["invalid database name encoding", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}%ZZ` }],
+  ["unqualified pooler username", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgres.fixture", "postgres") }],
+  ["missing database password", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace(":fake%40password", "") }],
+  ["invalid database name", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}/extra` }],
+  ["database password with NUL", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("%40", "%00") }],
+  ["missing CA certificate", { SUPABASE_DIAGNOSTICS_CA_PEM: undefined }],
+  ["malformed CA certificate", { SUPABASE_DIAGNOSTICS_CA_PEM: rawError }],
+  ["certificate without the CA flag", {}, (t: TestContext) => t.mock.getter(X509Certificate.prototype, "ca", () => false)],
+  ["CA certificate before its validity window", {}, (t: TestContext) =>
     t.mock.method(Date, "now", () => Date.parse(caCertificate.validFrom) - 1)],
-  ["CA_PEM_EXPIRED", {}, (t: TestContext) =>
+  ["expired CA certificate", {}, (t: TestContext) =>
     t.mock.method(Date, "now", () => Date.parse(caCertificate.validTo) + 1)],
 ] as const;
 
 const invalidKeyCases = Object.entries(invalidApiKeys).map(([name, key]) =>
-  ["GEMINI_API_KEY_INVALID_FORMAT", { GEMINI_API_KEY: key }, undefined, name] as const);
+  [`Gemini key with ${name}`, { GEMINI_API_KEY: key }] as const);
 
-for (const [reason, overrides, setup, detail] of [...configCases, ...invalidKeyCases]) {
-  test(`configuration failure logs only ${reason}${detail ? ` (${detail})` : ""}`, async t => {
+for (const [name, overrides, setup] of [...configCases, ...invalidKeyCases]) {
+  test(`POST rejects invalid configuration (${name}) without logging or calling providers`, async t => {
     setup?.(t);
     const logArguments = captureConsole(t);
     const unexpected = t.mock.fn(async (): Promise<never> => { throw new Error(rawError); });
@@ -182,8 +182,7 @@ for (const [reason, overrides, setup, detail] of [...configCases, ...invalidKeyC
     assertNoStore(response);
     assert.deepEqual(await response.json(), { status: "unavailable" });
     assert.equal(unexpected.mock.callCount(), 0);
-    // Exact arguments exclude credentials, request headers, and parser exceptions.
-    assert.deepEqual(logArguments(), [["diagnostics_config_invalid", reason]]);
+    assert.deepEqual(logArguments(), []);
   });
 }
 

@@ -8,8 +8,8 @@
 | Local development tools | Verified | macOS on Apple Silicon (arm64), Git 2.39.5, Node.js 24.15.0, npm 11.12.1, and Python 3.13.5 through `python3`. |
 | Codex setup | Completed | The project owner reported that the extension was installed and read-only repository inspection succeeded. |
 | Foundation documentation | Completed | The independent review approved the documentation with minor corrections. Commit `4b39e44` incorporates the corrections. |
-| External service verification | Partial | Local Gemini Developer API access and authenticated Supabase session-pooler connectivity, vector storage, and rollback were verified. The owner confirmed Vercel Hobby access. Deployed runtime checks are pending. |
-| Initial public application deployment | Completed | The owner confirmed the initial Vercel deployment, homepage and public health check. Authenticated deployed probes are pending. |
+| External service verification | Completed | Local Gemini Developer API access and authenticated Supabase session-pooler connectivity, vector storage, and rollback were verified. The owner confirmed deployed service connectivity in Phase 1.3. |
+| Initial public application deployment | Completed | The owner confirmed the initial Vercel deployment, homepage and public health check. The owner later verified the authenticated deployed probes in Phase 1.3. |
 
 - The working tree was clean on `main` at foundation commit `4b39e44` before Phase 1.1 changes.
 - The original January 2, 2027 deadline is flexible.
@@ -71,7 +71,7 @@ pgvector PASS | 3 stored vectors, 768 dimensions, cosine distances A=0 B=1 C=2, 
 
 The first authenticated attempts stopped during URI validation. The owner identified unexpected characters, including an `@`, in the parsed hostname. Correcting the local connection configuration resolved the issue. Use the session pooler URI and percent-encode special characters in the password component, for example `@` as `%40`, `%` as `%25`, and `/` as `%2F`. Encode the raw password once before inserting it into the URI. [PostgreSQL connection URI documentation](https://www.postgresql.org/docs/17/libpq-connect.html#LIBPQ-CONNSTRING-URIS)
 
-## Phase 1.3 — Vercel application foundation (in progress)
+## Phase 1.3 — Vercel application foundation (completed)
 
 - For Task #008, the project owner confirmed an existing Vercel Hobby account, GitHub integration, and a previously deployed YouTube RAG project. The owner observed the following account usage in the Vercel dashboard.
 
@@ -111,7 +111,7 @@ The first install could not resolve the npm registry from the sandbox. An approv
 
 ### Task #012 and checkpoint 1.3.4
 
-The owner confirmed the initial deployment of `Akkiafk/VeriScope` to the `veriscope` Vercel Hobby project, using the Next.js preset and root `apps/web`. The initial deployment finished in 33 seconds. The Vercel Node.js setting initially displayed 26.x. The owner selected 24.x, saved the setting and redeployed. After redeployment, the homepage returned HTTP 200 and `GET /api/health` returned HTTP 200 with `application/json`, exact body `{"status":"ok"}`, and Vercel cache `MISS`. These are owner-confirmed observations. Later production function logs confirmed Node.js 24.x. Deployed service connectivity remains pending. [Public VeriScope deployment](https://veriscope-ochre.vercel.app/)
+The owner confirmed the initial deployment of `Akkiafk/VeriScope` to the `veriscope` Vercel Hobby project, using the Next.js preset and root `apps/web`. The initial deployment finished in 33 seconds. The Vercel Node.js setting initially displayed 26.x. The owner selected 24.x, saved the setting and redeployed. After redeployment, the homepage returned HTTP 200 and `GET /api/health` returned HTTP 200 with `application/json`, exact body `{"status":"ok"}`, and Vercel cache `MISS`. These are owner-confirmed observations. Later production function logs confirmed Node.js 24.x. [Public VeriScope deployment](https://veriscope-ochre.vercel.app/)
 
 - Implementation started from clean `main` at `446fc54`, with Task #011 as the handoff baseline.
 - The temporary diagnostics route checks Gemini v1beta and the Supabase transaction pooler. Runtime metadata and sanitized probe results are available after authentication. The database uses `pg@8.23.1` with `@types/pg@8.23.1`. The existing Python session-pooler diagnostic and public health route are unchanged. [Diagnostic architecture](DECISIONS.md#adr-010--temporary-deployed-connectivity-diagnostic)
@@ -142,23 +142,56 @@ The loopback runtime check exposed that Next.js can represent an empty POST as a
 ### Temporary configuration validation logging
 
 - The owner reported that deployed commit `b46a962` returns HTTP 401 for an unauthenticated POST and HTTP 503 with `{"status":"unavailable"}` for an authenticated POST.
-- For an authenticated, valid POST with invalid configuration, the server emits `diagnostics_config_invalid` and a fixed identifier for the first failed check. `GEMINI_API_KEY_*` identifies the Gemini key, `DB_URL_*` identifies `SUPABASE_DIAGNOSTICS_DB_URL`, and `CA_PEM_*` identifies `SUPABASE_DIAGNOSTICS_CA_PEM`. After authorized deployment, use that identifier in the Vercel function logs to locate the failed check.
+- For an authenticated, valid POST with invalid configuration, the troubleshooting revision emitted `diagnostics_config_invalid` and a fixed identifier for the first failed check. The final repository cleanup removes this instrumentation.
 - Local verification passed all 48 web tests, ESLint, TypeScript checking, and the webpack production build on Node.js 24.15.0. The test runner emitted its existing module-type warning. A loopback production smoke test with synthetic values returned 401 and 503 with all three `no-store` headers and emitted only `diagnostics_config_invalid DB_URL_INVALID_PORT` for the authenticated request. The captured server output contained none of the synthetic secrets.
 
 ### Gemini credential validation fix
 
 - The owner confirmed that production diagnostics returned HTTP 503 and logged `GEMINI_API_KEY_INVALID_FORMAT` on Node.js 24.x. The 53-character Google AI Studio key had no whitespace and failed the old regex locally. A direct authenticated request using the same key returned HTTP 200 from Google's `v1beta/models` endpoint. The local character allowlist rejected the credential before either service probe ran.
 - The diagnostic now requires a nonempty key and rejects whitespace, control characters, and characters outside Fetch's header byte range. It passes the original key in `x-goog-api-key` to both fixed Google HTTPS endpoints with redirects blocked. Google determines credential validity. The synthetic punctuation regression returned HTTP 503 before the fix and passed afterward, verifying exact header values for both probes. Unsafe synthetic values returned sanitized 503 responses before either probe ran.
-- Local verification on Node.js 24.15.0 passed all 57 web tests, ESLint, TypeScript checking, the webpack production build, and `git diff --check`. The test runner emitted its existing module-type warning. The fix awaits deployment and live verification.
+- Local verification on Node.js 24.15.0 passed all 57 web tests, ESLint, TypeScript checking, the webpack production build, and `git diff --check`. The test runner emitted its existing module-type warning. The owner subsequently verified the corrected diagnostic in production.
+
+### Owner-provided production evidence
+
+The project owner reported the following production results. Codex ran offline checks only. Each reported latency is a single-request smoke measurement. Sustained performance remains unmeasured.
+
+| Check | Owner-reported result |
+| --- | --- |
+| Authenticated diagnostic | HTTP 200, `status: "pass"` |
+| Vercel function | Node.js v24.24.0, region `iad1` |
+| Gemini embedding | PASS, 316 ms, 768 dimensions |
+| Gemini generation | PASS, 893 ms |
+| Supabase | PASS, 2219 ms, PostgreSQL 17.12, pgvector 0.8.2 in the `extensions` schema, 768 dimensions |
+| Diagnostic environment | All five temporary Vercel variables removed, followed by a clean production redeployment |
+| Older deployments | Eight potentially credential-bearing deployments deleted. The owner confirmed that their URLs return `DEPLOYMENT_NOT_FOUND`. |
+| Final public health GET | HTTP 200, exact body `{"status":"ok"}` |
+| Final unauthenticated diagnostic POST | HTTP 404, exact body `{"status":"unavailable"}`, with `no-store` cache protection |
+
+### Final repository cleanup
+
+Removed the configuration warning and its reason-code machinery. Offline tests retain coverage for invalid configuration, generic no-store responses, absence of logs and provider calls, and exact forwarding of header-safe Gemini keys. The owner-provided production evidence predates this repository change.
+
+Verification used Node.js 24.15.0, npm 11.12.1, and Python 3.13.5. Tests, lint, typecheck, and build ran from an isolated copy of tracked files with service configuration unset.
+
+| Check | Result |
+| --- | --- |
+| `npm test` | All 57 offline web tests passed. Node emitted the existing module-type warning. |
+| `.venv/bin/python -m pytest -q` | All 67 offline Python tests passed. |
+| `npm run lint` | Passed with zero warnings. |
+| `npm run typecheck` | Passed. |
+| `npm run build` | Production webpack build passed and emitted both API routes. |
+| `git diff --check` | Passed. |
 
 ### Owner-run deployment verification
+
+Keep this procedure for future authorized diagnostic runs. The production run and retirement for Phase 1.3 are complete.
 
 1. After independent review, deploy the reviewed revision to the intended Vercel environment with the project root set to `apps/web` and Node.js set to 24.x. With the route disabled, confirm the public health check is still 200 with exact body `{"status":"ok"}` and a diagnostic POST returns 404. Use the Vercel project’s Environment Variables settings to scope the diagnostic values only to the environment being verified. Use Vercel’s sensitive setting for credential values where available. Keep real values out of source, local environment templates, command arguments and logs. [Vercel variable setup](https://vercel.com/docs/environment-variables/managing-environment-variables)
 
    | Server-side variable | Configuration |
    | --- | --- |
    | `DIAGNOSTICS_ENABLED` | Set to `true` only for the verification window. The template defaults to `false`. |
-   | `DIAGNOSTICS_TOKEN` | Generate 32 random bytes and encode them as exactly 64 lowercase hexadecimal characters. Store the token in a password manager. On macOS, `openssl rand -hex 32 \| pbcopy` generates it directly into the clipboard. Clear the clipboard after transferring it to Vercel and the password manager. |
+   | `DIAGNOSTICS_TOKEN` | Generate 32 random bytes and encode them as exactly 64 lowercase hexadecimal characters. Store the token in a password manager. On macOS, `openssl rand -hex 32 \| tr -d '\n' \| pbcopy` copies it without a trailing newline. Clear the clipboard after transferring it to Vercel and the password manager. |
    | `GEMINI_API_KEY` | Use the key for the dedicated Gemini Developer API project. |
    | `SUPABASE_DIAGNOSTICS_DB_URL` | From Supabase **Connect**, select the shared **Transaction pooler** URI on port 6543. Keep the pooler hostname and the project-qualified username. Percent-encode the raw password once and use the `postgresql://` URI without query parameters. |
    | `SUPABASE_DIAGNOSTICS_CA_PEM` | Paste the Supabase CA certificate from the project's Database Settings SSL configuration, including both PEM delimiters and original line breaks. Use the dashboard certificate for the real project. |
@@ -187,12 +220,13 @@ The loopback runtime check exposed that Next.js can represent an empty POST as a
 
    Record the deployment and revision, date, HTTP status, cache-control header, the observed Node.js version and region, PostgreSQL and pgvector versions, all three probe results, and per-probe latency. A successful check returns HTTP 200, `Cache-Control: no-store`, Node.js `v24.x`, and passing embedding, generation and Supabase results with 768 dimensions where applicable. A 502 reports failure categories. Investigate the failing check and keep certificate verification enabled. A single pass measures connectivity. Quota and connection capacity need separate verification before public serving.
 
-4. Remove the temporary `diagnostics_config_invalid` logging from the code as part of diagnostic retirement. Set `DIAGNOSTICS_ENABLED=false` or remove it. Remove the diagnostic token, database URI, CA value, and any Gemini key added for the diagnostic. Redeploy and repeat the unauthenticated checks on the intended hostname. Expect health 200 and diagnostic 404. Vercel applies environment changes only to new deployments. [Vercel environment updates](https://vercel.com/docs/environment-variables/managing-environment-variables)
-5. In the Hobby project dashboard, open **Deployments**, select each enabled deployment and any other deployment that received the diagnostic credentials, and choose **Delete** from its menu. Verify that each old unique URL is unavailable at the platform level, for example with `404 DEPLOYMENT_NOT_FOUND`. Check that any aliases have been removed or now point to the disabled deployment. Record the result for each URL. An application 404 or Vercel sign-in prompt alone is inconclusive. Task #013 verified this procedure against Vercel documentation. Execution remains pending. [Vercel deployment deletion](https://vercel.com/docs/deployments/managing-deployments#delete-a-deployment) · [Vercel deployment error](https://vercel.com/docs/errors/deployment_not_found)
+4. Set `DIAGNOSTICS_ENABLED=false` or remove it. Remove the diagnostic token, database URI, CA value, and any Gemini key added for the diagnostic. Redeploy and repeat the unauthenticated checks on the intended hostname. Expect health 200 and diagnostic 404. Vercel applies environment changes only to new deployments. [Vercel environment updates](https://vercel.com/docs/environment-variables/managing-environment-variables)
+5. In the Hobby project dashboard, open **Deployments**, select each enabled deployment and any other deployment that received the diagnostic credentials, and choose **Delete** from its menu. Verify that each old unique URL is unavailable at the platform level, for example with `404 DEPLOYMENT_NOT_FOUND`. Check that any aliases have been removed or now point to the disabled deployment. Record the result for each URL. An application 404 or Vercel sign-in prompt alone is inconclusive. Task #013 verified this procedure against Vercel documentation. [Vercel deployment deletion](https://vercel.com/docs/deployments/managing-deployments#delete-a-deployment) · [Vercel deployment error](https://vercel.com/docs/errors/deployment_not_found)
 6. If an enabled deployment cannot be retired, revoke its Gemini key and rotate or revoke its database credentials. Verify that the old credentials are rejected and account for existing database sessions and pooler caching. An accessible old deployment still holds its original bearer, so resolve access before closing the checkpoint and use a fresh token for any future run. [Supabase password rotation](https://supabase.com/kb/troubleshooting/managing-existing-sessions-and-pooler-caching-after-database-password-rotation-946000)
 
-## Blockers and next checkpoint
+## Remaining risks and next checkpoint
 
 - The cause of the earlier SQL Editor temporary-table error, SQLSTATE `42P01` (undefined table), remains unresolved.
 - The local `sslmode=require` setting encrypts traffic and leaves server identity unverified. [PostgreSQL SSL modes](https://www.postgresql.org/docs/17/libpq-ssl.html#LIBPQ-SSL-PROTECTION)
-- Checkpoint 1.3 remains open. The next checkpoint is an owner-run authenticated check of the fixed revision after review and authorized deployment. Supavisor certificate and hostname compatibility, transaction-mode SQL, and deployed Gemini embedding and generation remain unverified. Verified diagnostic retirement is still required. Cross-instance load and sustained quotas remain unmeasured. Record the live results before starting the RAG pipeline.
+- Sustained provider quotas, cross-instance load, database pool capacity, and public abuse controls remain open before serving public RAG traffic.
+- The next planned checkpoint is Phase 2 dataset due diligence. Verify QASPER terms and attribution before ingestion or redistribution, then record the dataset version and train, development, and held-out split policy.

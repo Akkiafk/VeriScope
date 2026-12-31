@@ -22,7 +22,7 @@ The original January 2, 2027 deadline is flexible. Prioritize correctness, learn
 
 ## Proposed architecture and stack
 
-The repository, local tools, and Gemini Developer API access from the local Python diagnostic have been verified. The owner-run Supabase diagnostic verified TLS through the session pooler, 768-dimensional pgvector storage and cosine ranking, and transaction rollback. The owner confirmed the initial public VeriScope deployment on Vercel Hobby. Actual Vercel runtime and deployed service connectivity remain pending.
+The repository, local tools, and Gemini Developer API access from the local Python diagnostic have been verified. The owner-run Supabase diagnostic verified TLS through the session pooler, 768-dimensional pgvector storage and cosine ranking, and transaction rollback. The owner confirmed the public VeriScope deployment on Vercel Hobby and an authenticated production smoke check on Node.js v24.24.0 covering Gemini embedding, Gemini generation, and Supabase PostgreSQL with pgvector. The owner also confirmed production diagnostic retirement.
 
 | Area | Proposed implementation |
 | --- | --- |
@@ -30,7 +30,7 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | Offline processing | Python for corpus ingestion, chunking, embedding, indexing, experiments, and evaluation. |
 | Online application | Next.js App Router, TypeScript, and Tailwind CSS in `apps/web/`, targeting Node.js 24.x. Next.js server-side routes will validate requests, retrieve evidence, and call generation. |
 | Persistence and retrieval | Supabase PostgreSQL for document and passage metadata and pgvector for dense search. Select a lightweight online BM25 implementation after verifying deployment and corpus constraints. Fuse ranked lists with RRF. |
-| Models | Initially use Gemini Embedding 2 (`gemini-embedding-2`) at 768 dimensions and Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`). Confirm deployed access and evaluate quality before relying on the models for the MVP. |
+| Models | Initially use Gemini Embedding 2 (`gemini-embedding-2`) at 768 dimensions and Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`). An owner-run production smoke check confirmed access. Evaluate model quality during subsequent phases. |
 | Evaluation dashboard | Recharts visualizes measured evaluation artifacts. Run experiments offline. |
 | Testing and deployment | Pytest, web build and runtime checks, GitHub Actions CI, and Vercel deployment. Codex is the primary implementation agent. |
 
@@ -45,7 +45,7 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | 4 | Evaluation and dashboard | Run separate automated retrieval and generation evaluation and publish reproducible configuration comparisons from measured results. Show metric definitions, configuration identifiers, split details, and sample counts in the dashboard. |
 | 5 | Public MVP | Verify the playground and dashboard at the public Vercel URL. Exercise the main user journey, citation links, and failure handling. Confirm deployment checks, request limits, and quota safeguards. |
 
-Checkpoint 1.2 technical verification is complete. The initial public deployment in checkpoint 1.3 is complete based on owner evidence. Checkpoint 1.3.4 adds a temporary authenticated diagnostic. Checkpoint 1.3 stays open through independent review, an authenticated run verifying Node.js 24.x, Gemini and Supabase, and diagnostic disablement. [Checkpoint 1.3 progress](PROGRESS.md#phase-13--vercel-application-foundation-in-progress)
+Phase 1.3 is complete. The owner verified production connectivity and diagnostic retirement, and the offline repository cleanup checks passed. The next checkpoint is Phase 2 QASPER dataset terms, attribution, version, and split policy. Sustained quotas, cross-instance load, and public-serving safeguards remain open. [Phase 1.3 evidence](PROGRESS.md#phase-13--vercel-application-foundation-completed)
 
 ## Evaluation protocol
 
