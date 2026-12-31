@@ -1,6 +1,6 @@
 # VeriScope architecture decisions
 
-A **Proposed** entry records a design choice awaiting verification. An **Accepted** entry records a project requirement. Implementation evidence belongs in PROGRESS.md.
+A **Proposed** entry records a design choice awaiting verification. An **Accepted** entry records a project requirement or an adopted design choice. Implementation evidence belongs in PROGRESS.md.
 
 ## ADR-001 — Monorepo layout
 
@@ -36,8 +36,22 @@ A **Proposed** entry records a design choice awaiting verification. An **Accepte
 
 ## ADR-005 — External services
 
-- **Status** — Proposed, with service access and compatibility pending.
+- **Status** — Proposed for the connected deployment. Local Gemini API smoke tests passed. Supabase, pgvector, and Vercel runtime verification are pending.
 - **Context** — The MVP needs public hosting, persistent vector search, embeddings, and answer generation without operating model infrastructure.
 - **Decision** — Evaluate Vercel for deployment, Supabase PostgreSQL with pgvector for storage and vector search, and Gemini APIs for embeddings and generation. Verify actual access, runtime compatibility, supported models, vector dimensions, quotas, and costs before relying on the stack.
 - **Rationale** — Managed services cover the proposed deployment and retrieval needs with a small operational footprint.
 - **Trade-offs** — Provider limits and model availability can constrain corpus size and public traffic. Embedding model changes may require reindexing. Paid infrastructure requires explicit approval.
+
+## ADR-006 — Initial Gemini models
+
+- **Status** — Accepted for initial implementation, subject to future evaluation.
+- **Decision** — Use `gemini-embedding-2` for embeddings at 768 dimensions and `gemini-3.5-flash-lite` for generation. The local diagnostic uses Gemini Developer API `v1beta` with `google-genai==3.12.0` and `httpx2==2.18.4` on Python 3.13.5.
+- **Rationale** — The dedicated free-tier project returned each exact model ID and advertised the required operation. The selected embedding model returned a valid 768-dimensional vector and the selected generation model returned the expected text. `gemini-embedding-001` and `gemini-3.1-flash-lite` remain alternatives based on discovery. [Phase 1.1 results](PROGRESS.md#phase-11--gemini-api-verification-completed)
+- **Observed quotas** — On December 31, 2026, Google AI Studio showed 100 requests per minute, 30,000 tokens per minute, and 1,000 requests per day for each embedding candidate. It showed 15 requests per minute, 250,000 tokens per minute, and 500 requests per day for each generation candidate.
+- **Trade-offs** — Sustained quota behavior, production rate limiting, retrieval quality, and generation quality remain unverified. Model quality will be evaluated against the project's retrieval and generation baselines.
+
+## ADR-007 — Dense retrieval similarity metric
+
+- **Status** — Proposed, pending pgvector verification.
+- **Decision** — Evaluate cosine similarity for dense retrieval over 768-dimensional vectors from `gemini-embedding-2`.
+- **Rationale** — Cosine similarity compares vector direction independently of magnitude. Verify the pgvector operation on known vectors before adopting it, then measure retrieval quality separately.

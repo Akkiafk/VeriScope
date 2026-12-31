@@ -22,7 +22,7 @@ The original January 2, 2027 deadline is flexible. Prioritize correctness, learn
 
 ## Proposed architecture and stack
 
-This is a proposal. The repository and local tools have been verified. Service connectivity, runtime compatibility, and application behavior are pending.
+The repository, local tools, and Gemini Developer API access from the local Python diagnostic have been verified. Supabase and pgvector connectivity, Vercel runtime compatibility, and deployed application behavior are pending.
 
 | Area | Proposed implementation |
 | --- | --- |
@@ -30,7 +30,7 @@ This is a proposal. The repository and local tools have been verified. Service c
 | Offline processing | Python for corpus ingestion, chunking, embedding, indexing, experiments, and evaluation. |
 | Online application | Next.js, TypeScript, and Tailwind CSS. Next.js server-side routes validate requests, retrieve evidence, and call generation. |
 | Persistence and retrieval | Supabase PostgreSQL for document and passage metadata and pgvector for dense search. Select a lightweight online BM25 implementation after verifying deployment and corpus constraints. Fuse ranked lists with RRF. |
-| Models | Gemini APIs for embeddings and generation, subject to model access, compatibility, and quotas. |
+| Models | Initially use Gemini Embedding 2 (`gemini-embedding-2`) at 768 dimensions and Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`). Confirm deployed access and evaluate quality before relying on the models for the MVP. |
 | Evaluation dashboard | Recharts visualizes measured evaluation artifacts. Run experiments offline. |
 | Testing and deployment | Pytest, web build and runtime checks, GitHub Actions CI, and Vercel deployment. Codex is the primary implementation agent. |
 
