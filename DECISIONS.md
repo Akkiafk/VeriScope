@@ -36,7 +36,7 @@ A **Proposed** entry records a design choice awaiting verification. An **Accepte
 
 ## ADR-005 — External services
 
-- **Status** — Proposed for the connected deployment. Local Gemini API smoke tests passed. Supabase, pgvector, and Vercel runtime verification are pending.
+- **Status** — Proposed for the connected deployment. Local Gemini API smoke tests and the authenticated Supabase session-pooler diagnostic passed. Vercel runtime verification is pending.
 - **Context** — The MVP needs public hosting, persistent vector search, embeddings, and answer generation without operating model infrastructure.
 - **Decision** — Evaluate Vercel for deployment, Supabase PostgreSQL with pgvector for storage and vector search, and Gemini APIs for embeddings and generation. Verify actual access, runtime compatibility, supported models, vector dimensions, quotas, and costs before relying on the stack.
 - **Rationale** — Managed services cover the proposed deployment and retrieval needs with a small operational footprint.
@@ -52,6 +52,13 @@ A **Proposed** entry records a design choice awaiting verification. An **Accepte
 
 ## ADR-007 — Dense retrieval similarity metric
 
-- **Status** — Proposed, pending pgvector verification.
-- **Decision** — Evaluate cosine similarity for dense retrieval over 768-dimensional vectors from `gemini-embedding-2`.
-- **Rationale** — Cosine similarity compares vector direction independently of magnitude. Verify the pgvector operation on known vectors before adopting it, then measure retrieval quality separately.
+- **Status** — Accepted for initial dense retrieval. Retrieval quality remains unevaluated.
+- **Decision** — Use cosine similarity for dense retrieval over 768-dimensional vectors from `gemini-embedding-2`. Rank ascending by pgvector cosine distance and calculate similarity as `1 - distance`.
+- **Rationale** — Cosine similarity compares vector direction independently of magnitude. The owner-run diagnostic verified the expected ranking and cosine values after a temporary-table round trip. [Checkpoint 1.2 results](PROGRESS.md#phase-12--supabase-and-pgvector-verification-completed)
+
+## ADR-008 — Local Supabase database configuration
+
+- **Status** — Accepted and verified for the local diagnostic on the Supabase Free project in Mumbai (`ap-south-1`).
+- **Decision** — Use PostgreSQL 17.12 with pgvector 0.8.2 in the `extensions` schema as the verified baseline. Connect through the Supabase session pooler with `sslmode=require` using pinned Psycopg 3 and its bundled libpq wheel. Read `SUPABASE_DB_URL` from the environment or a single assignment in the ignored root `.env`. Use schema-qualified pgvector operations and a single transaction with explicit rollback and connection cleanup. Report observed database versions so managed patch upgrades can be recorded.
+- **Rationale** — The wheel supports the project's Python 3.13 environment without a system libpq install. The diagnostic can use PostgreSQL casts and text output for three synthetic vectors with the standard library. A single transaction keeps temporary table creation, writes, and reads on the same backend.
+- **Trade-offs** — `sslmode=require` encrypts traffic and leaves server identity unverified. Hostname verification requires `verify-full` with an appropriate trust configuration. Vercel runtime connectivity remains unverified. [PostgreSQL SSL modes](https://www.postgresql.org/docs/17/libpq-ssl.html#LIBPQ-SSL-PROTECTION)

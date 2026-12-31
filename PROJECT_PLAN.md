@@ -22,7 +22,7 @@ The original January 2, 2027 deadline is flexible. Prioritize correctness, learn
 
 ## Proposed architecture and stack
 
-The repository, local tools, and Gemini Developer API access from the local Python diagnostic have been verified. Supabase and pgvector connectivity, Vercel runtime compatibility, and deployed application behavior are pending.
+The repository, local tools, and Gemini Developer API access from the local Python diagnostic have been verified. The owner-run Supabase diagnostic verified TLS through the session pooler, 768-dimensional pgvector storage and cosine ranking, and transaction rollback. Vercel runtime compatibility and deployed application behavior are pending.
 
 | Area | Proposed implementation |
 | --- | --- |
@@ -44,6 +44,8 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | 3 | Grounded research playground | Accept a question, retrieve evidence, and generate an answer whose citations resolve to the supporting passages. Cover insufficient evidence, invalid input, and upstream failures. Verify end to end with representative questions. |
 | 4 | Evaluation and dashboard | Run separate automated retrieval and generation evaluation and publish reproducible configuration comparisons from measured results. Show metric definitions, configuration identifiers, split details, and sample counts in the dashboard. |
 | 5 | Public MVP | Verify the playground and dashboard at the public Vercel URL. Exercise the main user journey, citation links, and failure handling. Confirm deployment checks, request limits, and quota safeguards. |
+
+Checkpoint 1.2 technical verification is complete. Phase 1 continues with deployed Supabase and Gemini smoke checks from the Vercel server runtime. [Checkpoint 1.2 results](PROGRESS.md#phase-12--supabase-and-pgvector-verification-completed)
 
 ## Evaluation protocol
 

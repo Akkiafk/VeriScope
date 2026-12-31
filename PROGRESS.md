@@ -8,7 +8,7 @@
 | Local development tools | Verified | macOS on Apple Silicon (arm64), Git 2.39.5, Node.js 24.15.0, npm 11.12.1, and Python 3.13.5 through `python3`. |
 | Codex setup | Completed | The project owner reported that the extension was installed and read-only repository inspection succeeded. |
 | Foundation documentation | Completed | The independent review approved the documentation with minor corrections. Commit `4b39e44` incorporates the corrections. |
-| External service verification | Partial | Gemini Developer API access was verified locally in Phase 1.1. Supabase, pgvector, and Vercel verification are pending. |
+| External service verification | Partial | Local Gemini Developer API access and authenticated Supabase session-pooler connectivity, vector storage, and rollback were verified. Vercel runtime checks are pending. |
 | Application deployment | Pending | The Vercel application and deployed smoke checks are pending. |
 
 - The working tree was clean on `main` at foundation commit `4b39e44` before Phase 1.1 changes.
@@ -49,7 +49,30 @@ The project owner observed these limits in Google AI Studio on December 31, 2026
 | `gemini-embedding-2` | 100 | 30,000 | 1,000 |
 | `gemini-embedding-001` | 100 | 30,000 | 1,000 |
 
+## Phase 1.2 — Supabase and pgvector verification (completed)
+
+- The project owner reported that the dedicated Supabase Free project `veriscope` in Mumbai (`ap-south-1`) runs PostgreSQL 17.12 with pgvector 0.8.2 in the `extensions` schema.
+- In the SQL Editor, a single-statement CTE returned 768 dimensions for each synthetic vector. Relative to A = (1, 0, …), cosine distances for A, B = (0, 1, …), and C = (−1, 0, …) were `0, 1, 2` and similarities were `1, 0, −1`.
+- Task #006 implements an external session-pooler diagnostic. It requires TLS, uses a 10-second connection timeout per address and a 5-second server statement timeout, reports PostgreSQL and pgvector versions, and verifies the extension schema. One transaction writes and reads three rows from a temporary `extensions.vector(768)` table. It checks row count, dimensions, component values, ranking, distances, and similarities with absolute tolerance `1e-6` for numeric comparisons. It rolls back and closes the connection before reporting success.
+- Task #006 passed independent source review and the owner-run authenticated diagnostic. The owner also reported 67 offline tests passed (40 Supabase and 27 Gemini), `pip check` found no broken requirements, and `git diff --check` passed. Task #007 repeated those offline checks with the same results. Earlier dependency checks also passed on macOS ARM64 with Python 3.13.5, including the Psycopg 3.3.11 binary import and an offline requirements dry run.
+
+### Authenticated diagnostic
+
+The successful owner-run command, executed from the repository root, removed the inherited variable for that process so the diagnostic loaded the URI from the ignored root `.env`.
+
+```sh
+env -u SUPABASE_DB_URL .venv/bin/python -m pipeline.supabase_diagnostic
+```
+
+```text
+Supabase PASS | TLS, PostgreSQL 17.12, pgvector 0.8.2 (extensions)
+pgvector PASS | 3 stored vectors, 768 dimensions, cosine distances A=0 B=1 C=2, rollback
+```
+
+The first authenticated attempts stopped during URI validation. The owner identified unexpected characters, including an `@`, in the parsed hostname. Correcting the local connection configuration resolved the issue. Use the session pooler URI and percent-encode special characters in the password component, for example `@` as `%40`, `%` as `%25`, and `/` as `%2F`. Encode the raw password once before inserting it into the URI. [PostgreSQL connection URI documentation](https://www.postgresql.org/docs/17/libpq-connect.html#LIBPQ-CONNSTRING-URIS)
+
 ## Blockers and next checkpoint
 
-- Phase 1.2 is the next checkpoint for Supabase and pgvector verification, including 768-dimensional vectors and the proposed cosine similarity metric.
-- Vercel access and Gemini connectivity from the deployed server runtime still need verification before the connected deployment milestone is complete.
+- The cause of the earlier SQL Editor temporary-table error, SQLSTATE `42P01` (undefined table), remains unresolved.
+- The local `sslmode=require` setting encrypts traffic and leaves server identity unverified. [PostgreSQL SSL modes](https://www.postgresql.org/docs/17/libpq-ssl.html#LIBPQ-SSL-PROTECTION)
+- The next checkpoint is to verify Supabase and Gemini connectivity from the deployed Vercel server runtime. The production database schema and retrieval pipeline are unimplemented. Retrieval and generation quality remain unevaluated.
