@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { X509Certificate } from "node:crypto";
 import { setImmediate as nextTurn, setTimeout as delay } from "node:timers/promises";
 import { rootCertificates } from "node:tls";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import type { ClientConfig } from "pg";
 import { diagnostics } from "../app/api/internal/diagnostics/diagnostics.ts";
 import { checkGemini } from "../app/api/internal/diagnostics/gemini.ts";
@@ -10,6 +10,7 @@ import { checkSupabase, poolerConfig } from "../app/api/internal/diagnostics/sup
 
 const token = "ab".repeat(32);
 const rawError = "private upstream detail";
+const headerSecret = "private diagnostic header value";
 const fixture = {
   DIAGNOSTICS_ENABLED: "true",
   DIAGNOSTICS_TOKEN: token,
@@ -24,9 +25,11 @@ const fixture = {
 };
 
 function post(authorization?: string, body?: string) {
+  const headers = new Headers({ "x-test-sensitive": headerSecret });
+  if (authorization !== undefined) headers.set("authorization", authorization);
   return new Request("https://example.test/api/internal/diagnostics", {
     method: "POST",
-    headers: authorization === undefined ? {} : { authorization },
+    headers,
     body,
   });
 }
@@ -82,31 +85,29 @@ function mockClient(
 }
 
 const invalidCases = [
-  ["disabled", { DIAGNOSTICS_ENABLED: undefined }, post(`Bearer ${token}`), 404],
+  ["disabled", { DIAGNOSTICS_ENABLED: undefined, GEMINI_API_KEY: undefined }, post(`Bearer ${token}`), 404],
   ["enable flag requires exact value", { DIAGNOSTICS_ENABLED: "TRUE" }, post(`Bearer ${token}`), 404],
   ["missing configured token", { DIAGNOSTICS_TOKEN: undefined }, post(`Bearer ${token}`), 404],
   ["invalid configured token", { DIAGNOSTICS_TOKEN: "short" }, post("Bearer short"), 404],
-  ["missing bearer", {}, post(), 401],
+  ["missing bearer", { GEMINI_API_KEY: undefined }, post(), 401],
   ["invalid scheme", {}, post(`Basic ${token}`), 401],
   ["wrong bearer length", {}, post("Bearer short"), 401],
   ["wrong equal-length bearer", {}, post(`Bearer ${"ba".repeat(32)}`), 401],
-  ["body supplied", {}, post(`Bearer ${token}`, "{}"), 400],
+  ["body supplied", { GEMINI_API_KEY: undefined }, post(`Bearer ${token}`, "{}"), 400],
   ["query supplied", {}, new Request("https://example.test/diagnostics?model=other", {
     method: "POST", headers: { authorization: `Bearer ${token}` },
   }), 400],
-  ["missing Gemini key", { GEMINI_API_KEY: undefined }, post(`Bearer ${token}`), 503],
-  ["malformed Gemini key", { GEMINI_API_KEY: "bad\nvalue" }, post(`Bearer ${token}`), 503],
-  ["missing database URI", { SUPABASE_DIAGNOSTICS_DB_URL: undefined }, post(`Bearer ${token}`), 503],
-  ["session pooler", { SUPABASE_DIAGNOSTICS_DB_URL: fixture.SUPABASE_DIAGNOSTICS_DB_URL.replace(":6543", ":5432") },
-    post(`Bearer ${token}`), 503],
-  ["TLS override", { SUPABASE_DIAGNOSTICS_DB_URL: `${fixture.SUPABASE_DIAGNOSTICS_DB_URL}?sslmode=disable` },
-    post(`Bearer ${token}`), 503],
-  ["missing CA", { SUPABASE_DIAGNOSTICS_CA_PEM: undefined }, post(`Bearer ${token}`), 503],
-  ["invalid CA", { SUPABASE_DIAGNOSTICS_CA_PEM: rawError }, post(`Bearer ${token}`), 503],
 ] as const;
 
+function captureConsole(t: TestContext) {
+  const methods = ["debug", "info", "log", "warn", "error"] as const;
+  const mocks = methods.map(method => t.mock.method(console, method, () => {}));
+  return () => mocks.flatMap(mock => mock.mock.calls.map(call => call.arguments));
+}
+
 for (const [name, overrides, request, status] of invalidCases) {
-  test(`POST rejects ${name} before any service calls`, async () => {
+  test(`POST rejects ${name} before any service calls`, async t => {
+    const logArguments = captureConsole(t);
     let calls = 0;
     const unexpected = async (): Promise<never> => {
       calls++;
@@ -121,6 +122,53 @@ for (const [name, overrides, request, status] of invalidCases) {
     if (status === 401) assert.equal(response.headers.get("www-authenticate"), "Bearer");
     assert.match(await response.text(), /^\{"status":"(unavailable|unauthorized|invalid_request)"\}$/);
     assert.equal(calls, 0);
+    assert.deepEqual(logArguments(), []);
+  });
+}
+
+const uri = fixture.SUPABASE_DIAGNOSTICS_DB_URL;
+const caCertificate = new X509Certificate(fixture.SUPABASE_DIAGNOSTICS_CA_PEM);
+const configCases = [
+  ["GEMINI_API_KEY_MISSING", { GEMINI_API_KEY: undefined }],
+  ["GEMINI_API_KEY_INVALID_FORMAT", { GEMINI_API_KEY: `${fixture.GEMINI_API_KEY}\ninvalid` }],
+  ["DB_URL_MISSING", { SUPABASE_DIAGNOSTICS_DB_URL: undefined }],
+  ["DB_URL_INVALID_URL", { SUPABASE_DIAGNOSTICS_DB_URL: `invalid ${uri}` }],
+  ["DB_URL_INVALID_SCHEME", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgresql:", "postgres:") }],
+  ["DB_URL_INVALID_HOST", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("pooler.supabase.com", "example.test") }],
+  ["DB_URL_INVALID_PORT", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace(":6543", ":5432") }],
+  ["DB_URL_QUERY_PRESENT", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}?sslmode=disable` }],
+  ["DB_URL_FRAGMENT_PRESENT", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}#${headerSecret}` }],
+  ["DB_URL_INVALID_USERNAME_ENCODING", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgres.fixture", "%ZZ") }],
+  ["DB_URL_INVALID_PASSWORD_ENCODING", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("%40", "%ZZ") }],
+  ["DB_URL_INVALID_DATABASE_ENCODING", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}%ZZ` }],
+  ["DB_URL_INVALID_USERNAME", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgres.fixture", "postgres") }],
+  ["DB_URL_MISSING_PASSWORD", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace(":fake%40password", "") }],
+  ["DB_URL_INVALID_DATABASE", { SUPABASE_DIAGNOSTICS_DB_URL: `${uri}/extra` }],
+  ["DB_URL_PASSWORD_CONTAINS_NUL", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("%40", "%00") }],
+  ["CA_PEM_MISSING", { SUPABASE_DIAGNOSTICS_CA_PEM: undefined }],
+  ["CA_PEM_INVALID_CERTIFICATE", { SUPABASE_DIAGNOSTICS_CA_PEM: rawError }],
+  ["CA_PEM_NOT_CA", {}, (t: TestContext) => t.mock.getter(X509Certificate.prototype, "ca", () => false)],
+  ["CA_PEM_NOT_YET_VALID", {}, (t: TestContext) =>
+    t.mock.method(Date, "now", () => Date.parse(caCertificate.validFrom) - 1)],
+  ["CA_PEM_EXPIRED", {}, (t: TestContext) =>
+    t.mock.method(Date, "now", () => Date.parse(caCertificate.validTo) + 1)],
+] as const;
+
+for (const [reason, overrides, setup] of configCases) {
+  test(`configuration failure logs only ${reason}`, async t => {
+    setup?.(t);
+    const logArguments = captureConsole(t);
+    const unexpected = t.mock.fn(async (): Promise<never> => { throw new Error(rawError); });
+    const response = await diagnostics(post(`Bearer ${token}`), { ...fixture, ...overrides }, {
+      checkGemini: unexpected,
+      checkSupabase: unexpected,
+    });
+    assert.equal(response.status, 503);
+    assertNoStore(response);
+    assert.deepEqual(await response.json(), { status: "unavailable" });
+    assert.equal(unexpected.mock.callCount(), 0);
+    // Exact arguments exclude credentials, request headers, and parser exceptions.
+    assert.deepEqual(logArguments(), [["diagnostics_config_invalid", reason]]);
   });
 }
 
@@ -324,7 +372,8 @@ test("authenticated service failures respond with sanitized 502 and an idle inst
   }
 });
 
-test("an unexpected rejection keeps the guard held until the other probe finishes", async () => {
+test("an unexpected rejection keeps the guard held until the other probe finishes", async t => {
+  const logArguments = captureConsole(t);
   const finish = Promise.withResolvers<void>();
   const services = {
     checkGemini: async () => { throw new Error(rawError); },
@@ -353,4 +402,5 @@ test("an unexpected rejection keeps the guard held until the other probe finishe
   assertNoStore(failure);
   assert.deepEqual(await failure.json(), { status: "fail" });
   assert.equal((await diagnostics(request(), fixture, services)).status, 502);
+  assert.deepEqual(logArguments(), []);
 });

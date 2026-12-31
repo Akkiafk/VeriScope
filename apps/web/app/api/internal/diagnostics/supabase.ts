@@ -7,29 +7,71 @@ const QUERY_TIMEOUT_MS = 5_000;
 const RUN_TIMEOUT_MS = 12_000;
 const CLOSE_TIMEOUT_MS = 500;
 
-export function poolerConfig(uri: string, ca: string): ClientConfig {
-  const url = new URL(uri);
-  if (
-    url.protocol !== "postgresql:"
-    || !/^aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(url.hostname)
-    || url.port !== "6543"
-    || url.search || url.hash
-  ) {
-    throw new Error("Expected a shared Supabase transaction pooler URI");
-  }
-  const user = decodeURIComponent(url.username);
-  const password = decodeURIComponent(url.password);
-  const database = decodeURIComponent(url.pathname.slice(1));
-  if (!/^[^\s.]+\.[a-z0-9]+$/.test(user) || !password || !/^[a-zA-Z0-9_-]+$/.test(database)
-      || password.includes("\0")) {
-    throw new Error("Invalid database credentials or name");
-  }
+type PoolerConfigFailure =
+  | "DB_URL_INVALID_URL"
+  | "DB_URL_INVALID_SCHEME"
+  | "DB_URL_INVALID_HOST"
+  | "DB_URL_INVALID_PORT"
+  | "DB_URL_QUERY_PRESENT"
+  | "DB_URL_FRAGMENT_PRESENT"
+  | "DB_URL_INVALID_USERNAME_ENCODING"
+  | "DB_URL_INVALID_PASSWORD_ENCODING"
+  | "DB_URL_INVALID_DATABASE_ENCODING"
+  | "DB_URL_INVALID_USERNAME"
+  | "DB_URL_MISSING_PASSWORD"
+  | "DB_URL_INVALID_DATABASE"
+  | "DB_URL_PASSWORD_CONTAINS_NUL"
+  | "CA_PEM_INVALID_CERTIFICATE"
+  | "CA_PEM_NOT_CA"
+  | "CA_PEM_NOT_YET_VALID"
+  | "CA_PEM_EXPIRED";
 
-  const certificate = new X509Certificate(ca);
-  const now = Date.now();
-  if (!certificate.ca || now < Date.parse(certificate.validFrom) || now > Date.parse(certificate.validTo)) {
-    throw new Error("Expected a currently valid CA certificate");
+export class PoolerConfigError extends Error {
+  readonly reason: PoolerConfigFailure;
+
+  constructor(reason: PoolerConfigFailure) {
+    super(reason);
+    this.reason = reason;
   }
+}
+
+function decodeUrlComponent(value: string, reason: PoolerConfigFailure) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw new PoolerConfigError(reason);
+  }
+}
+
+export function poolerConfig(uri: string, ca: string): ClientConfig {
+  const url = URL.parse(uri);
+  if (!url) throw new PoolerConfigError("DB_URL_INVALID_URL");
+  if (url.protocol !== "postgresql:") throw new PoolerConfigError("DB_URL_INVALID_SCHEME");
+  if (!/^aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(url.hostname)) {
+    throw new PoolerConfigError("DB_URL_INVALID_HOST");
+  }
+  if (url.port !== "6543") throw new PoolerConfigError("DB_URL_INVALID_PORT");
+  if (url.search) throw new PoolerConfigError("DB_URL_QUERY_PRESENT");
+  if (url.hash) throw new PoolerConfigError("DB_URL_FRAGMENT_PRESENT");
+
+  const user = decodeUrlComponent(url.username, "DB_URL_INVALID_USERNAME_ENCODING");
+  const password = decodeUrlComponent(url.password, "DB_URL_INVALID_PASSWORD_ENCODING");
+  const database = decodeUrlComponent(url.pathname.slice(1), "DB_URL_INVALID_DATABASE_ENCODING");
+  if (!/^[^\s.]+\.[a-z0-9]+$/.test(user)) throw new PoolerConfigError("DB_URL_INVALID_USERNAME");
+  if (!password) throw new PoolerConfigError("DB_URL_MISSING_PASSWORD");
+  if (!/^[a-zA-Z0-9_-]+$/.test(database)) throw new PoolerConfigError("DB_URL_INVALID_DATABASE");
+  if (password.includes("\0")) throw new PoolerConfigError("DB_URL_PASSWORD_CONTAINS_NUL");
+
+  let certificate;
+  try {
+    certificate = new X509Certificate(ca);
+  } catch {
+    throw new PoolerConfigError("CA_PEM_INVALID_CERTIFICATE");
+  }
+  const now = Date.now();
+  if (!certificate.ca) throw new PoolerConfigError("CA_PEM_NOT_CA");
+  if (now < Date.parse(certificate.validFrom)) throw new PoolerConfigError("CA_PEM_NOT_YET_VALID");
+  if (now > Date.parse(certificate.validTo)) throw new PoolerConfigError("CA_PEM_EXPIRED");
   return {
     host: url.hostname,
     port: 6543,

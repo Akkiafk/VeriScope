@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { checkGemini } from "./gemini.ts";
-import { checkSupabase, poolerConfig } from "./supabase.ts";
+import { checkSupabase, poolerConfig, PoolerConfigError } from "./supabase.ts";
 
 // A random 32-byte token encoded as 64 lowercase hexadecimal characters.
 const TOKEN_PATTERN = /^[a-f0-9]{64}$/;
@@ -14,6 +14,18 @@ let running = false;
 
 function reply(status: number, data: object, headers: Record<string, string> = {}) {
   return Response.json(data, { status, headers: { ...noStore, ...headers } });
+}
+
+function invalidConfiguration(reason:
+  | "GEMINI_API_KEY_MISSING"
+  | "GEMINI_API_KEY_INVALID_FORMAT"
+  | "DB_URL_MISSING"
+  | "CA_PEM_MISSING"
+  | PoolerConfigError["reason"],
+) {
+  // Temporary instrumentation. Remove when retiring the deployed diagnostic.
+  console.warn("diagnostics_config_invalid", reason);
+  return reply(503, { status: "unavailable" });
 }
 
 async function hasEmptyBody(request: Request): Promise<boolean> {
@@ -58,14 +70,16 @@ export async function diagnostics(
   const apiKey = env.GEMINI_API_KEY;
   const databaseUrl = env.SUPABASE_DIAGNOSTICS_DB_URL;
   const ca = env.SUPABASE_DIAGNOSTICS_CA_PEM;
-  if (!apiKey || !/^[A-Za-z0-9_-]{16,256}$/.test(apiKey) || !databaseUrl || !ca) {
-    return reply(503, { status: "unavailable" });
-  }
+  if (!apiKey) return invalidConfiguration("GEMINI_API_KEY_MISSING");
+  if (!/^[A-Za-z0-9_-]{16,256}$/.test(apiKey)) return invalidConfiguration("GEMINI_API_KEY_INVALID_FORMAT");
+  if (!databaseUrl) return invalidConfiguration("DB_URL_MISSING");
+  if (!ca) return invalidConfiguration("CA_PEM_MISSING");
 
   let config;
   try {
     config = poolerConfig(databaseUrl, ca);
-  } catch {
+  } catch (error) {
+    if (error instanceof PoolerConfigError) return invalidConfiguration(error.reason);
     return reply(503, { status: "unavailable" });
   }
   if (running) return reply(429, { status: "busy" });
