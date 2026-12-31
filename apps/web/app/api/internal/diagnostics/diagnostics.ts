@@ -71,7 +71,10 @@ export async function diagnostics(
   const databaseUrl = env.SUPABASE_DIAGNOSTICS_DB_URL;
   const ca = env.SUPABASE_DIAGNOSTICS_CA_PEM;
   if (!apiKey) return invalidConfiguration("GEMINI_API_KEY_MISSING");
-  if (!/^[A-Za-z0-9_-]{16,256}$/.test(apiKey)) return invalidConfiguration("GEMINI_API_KEY_INVALID_FORMAT");
+  // Fetch header values use ByteString. Reject whitespace and controls before Fetch can normalize them.
+  if (/[\s\p{Cc}\u{100}-\u{10ffff}]/u.test(apiKey)) {
+    return invalidConfiguration("GEMINI_API_KEY_INVALID_FORMAT");
+  }
   if (!databaseUrl) return invalidConfiguration("DB_URL_MISSING");
   if (!ca) return invalidConfiguration("CA_PEM_MISSING");
 

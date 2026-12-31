@@ -128,9 +128,21 @@ for (const [name, overrides, request, status] of invalidCases) {
 
 const uri = fixture.SUPABASE_DIAGNOSTICS_DB_URL;
 const caCertificate = new X509Certificate(fixture.SUPABASE_DIAGNOSTICS_CA_PEM);
+const invalidApiKeys = {
+  "leading space": ` ${fixture.GEMINI_API_KEY}`,
+  "trailing tab": `${fixture.GEMINI_API_KEY}\t`,
+  "embedded space": `${fixture.GEMINI_API_KEY} invalid`,
+  "embedded line break": `${fixture.GEMINI_API_KEY}\r\ninvalid`,
+  "nonbreaking space": `${fixture.GEMINI_API_KEY}\u00a0invalid`,
+  "NUL": `${fixture.GEMINI_API_KEY}\0`,
+  "DEL": `${fixture.GEMINI_API_KEY}\x7f`,
+  "C1 control": `${fixture.GEMINI_API_KEY}\x85`,
+  "character outside Fetch's byte range": `${fixture.GEMINI_API_KEY}\u0100`,
+};
+
 const configCases = [
   ["GEMINI_API_KEY_MISSING", { GEMINI_API_KEY: undefined }],
-  ["GEMINI_API_KEY_INVALID_FORMAT", { GEMINI_API_KEY: `${fixture.GEMINI_API_KEY}\ninvalid` }],
+  ["GEMINI_API_KEY_MISSING", { GEMINI_API_KEY: "" }],
   ["DB_URL_MISSING", { SUPABASE_DIAGNOSTICS_DB_URL: undefined }],
   ["DB_URL_INVALID_URL", { SUPABASE_DIAGNOSTICS_DB_URL: `invalid ${uri}` }],
   ["DB_URL_INVALID_SCHEME", { SUPABASE_DIAGNOSTICS_DB_URL: uri.replace("postgresql:", "postgres:") }],
@@ -154,8 +166,11 @@ const configCases = [
     t.mock.method(Date, "now", () => Date.parse(caCertificate.validTo) + 1)],
 ] as const;
 
-for (const [reason, overrides, setup] of configCases) {
-  test(`configuration failure logs only ${reason}`, async t => {
+const invalidKeyCases = Object.entries(invalidApiKeys).map(([name, key]) =>
+  ["GEMINI_API_KEY_INVALID_FORMAT", { GEMINI_API_KEY: key }, undefined, name] as const);
+
+for (const [reason, overrides, setup, detail] of [...configCases, ...invalidKeyCases]) {
+  test(`configuration failure logs only ${reason}${detail ? ` (${detail})` : ""}`, async t => {
     setup?.(t);
     const logArguments = captureConsole(t);
     const unexpected = t.mock.fn(async (): Promise<never> => { throw new Error(rawError); });
@@ -174,6 +189,7 @@ for (const [reason, overrides, setup] of configCases) {
 
 test("POST authenticates, runs fixed probes, and reports sanitized runtime metadata", async () => {
   const paths: string[] = [];
+  const punctuationKey = "mock-gemini-key.+/=%!#?&";
   const db = mockClient();
   const request = new Request("https://example.test/api/internal/diagnostics", {
     method: "POST",
@@ -181,14 +197,15 @@ test("POST authenticates, runs fixed probes, and reports sanitized runtime metad
     body: new ReadableStream({ start: controller => controller.close() }),
     duplex: "half",
   } as RequestInit & { duplex: "half" });
-  const response = await diagnostics(request, fixture, {
+  const response = await diagnostics(request, { ...fixture, GEMINI_API_KEY: punctuationKey }, {
     checkGemini: apiKey => checkGemini(apiKey, async (url, options) => {
       paths.push(String(url));
       assert.equal(options?.method, "POST");
       assert.equal(options?.redirect, "error");
       assert.equal(options?.cache, "no-store");
       assert.ok(options?.signal);
-      assert.equal(new Headers(options?.headers).get("x-goog-api-key"), fixture.GEMINI_API_KEY);
+      const outgoing = new Request(url, options);
+      assert.equal(outgoing.headers.get("x-goog-api-key"), punctuationKey);
       const body = JSON.parse(String(options?.body));
       if (String(url).endsWith("batchEmbedContents")) {
         assert.deepEqual(body, { requests: [{

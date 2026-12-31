@@ -111,7 +111,7 @@ The first install could not resolve the npm registry from the sandbox. An approv
 
 ### Task #012 and checkpoint 1.3.4
 
-The owner confirmed the initial deployment of `Akkiafk/VeriScope` to the `veriscope` Vercel Hobby project, using the Next.js preset and root `apps/web`. The initial deployment finished in 33 seconds. The Vercel Node.js setting initially displayed 26.x. The owner selected 24.x, saved the setting and redeployed. After redeployment, the homepage returned HTTP 200 and `GET /api/health` returned HTTP 200 with `application/json`, exact body `{"status":"ok"}`, and Vercel cache `MISS`. These are owner-confirmed observations. The actual `process.version` and deployed service connectivity still require authenticated verification. [Public VeriScope deployment](https://veriscope-ochre.vercel.app/)
+The owner confirmed the initial deployment of `Akkiafk/VeriScope` to the `veriscope` Vercel Hobby project, using the Next.js preset and root `apps/web`. The initial deployment finished in 33 seconds. The Vercel Node.js setting initially displayed 26.x. The owner selected 24.x, saved the setting and redeployed. After redeployment, the homepage returned HTTP 200 and `GET /api/health` returned HTTP 200 with `application/json`, exact body `{"status":"ok"}`, and Vercel cache `MISS`. These are owner-confirmed observations. Later production function logs confirmed Node.js 24.x. Deployed service connectivity remains pending. [Public VeriScope deployment](https://veriscope-ochre.vercel.app/)
 
 - Implementation started from clean `main` at `446fc54`, with Task #011 as the handoff baseline.
 - The temporary diagnostics route checks Gemini v1beta and the Supabase transaction pooler. Runtime metadata and sanitized probe results are available after authentication. The database uses `pg@8.23.1` with `@types/pg@8.23.1`. The existing Python session-pooler diagnostic and public health route are unchanged. [Diagnostic architecture](DECISIONS.md#adr-010--temporary-deployed-connectivity-diagnostic)
@@ -141,9 +141,15 @@ The loopback runtime check exposed that Next.js can represent an empty POST as a
 
 ### Temporary configuration validation logging
 
-- The owner reported that deployed commit `b46a962` returns HTTP 401 for an unauthenticated POST and HTTP 503 with `{"status":"unavailable"}` for an authenticated POST. The exact failing check in Vercel is pending verification.
+- The owner reported that deployed commit `b46a962` returns HTTP 401 for an unauthenticated POST and HTTP 503 with `{"status":"unavailable"}` for an authenticated POST.
 - For an authenticated, valid POST with invalid configuration, the server emits `diagnostics_config_invalid` and a fixed identifier for the first failed check. `GEMINI_API_KEY_*` identifies the Gemini key, `DB_URL_*` identifies `SUPABASE_DIAGNOSTICS_DB_URL`, and `CA_PEM_*` identifies `SUPABASE_DIAGNOSTICS_CA_PEM`. After authorized deployment, use that identifier in the Vercel function logs to locate the failed check.
 - Local verification passed all 48 web tests, ESLint, TypeScript checking, and the webpack production build on Node.js 24.15.0. The test runner emitted its existing module-type warning. A loopback production smoke test with synthetic values returned 401 and 503 with all three `no-store` headers and emitted only `diagnostics_config_invalid DB_URL_INVALID_PORT` for the authenticated request. The captured server output contained none of the synthetic secrets.
+
+### Gemini credential validation fix
+
+- The owner confirmed that production diagnostics returned HTTP 503 and logged `GEMINI_API_KEY_INVALID_FORMAT` on Node.js 24.x. The 53-character Google AI Studio key had no whitespace and failed the old regex locally. A direct authenticated request using the same key returned HTTP 200 from Google's `v1beta/models` endpoint. The local character allowlist rejected the credential before either service probe ran.
+- The diagnostic now requires a nonempty key and rejects whitespace, control characters, and characters outside Fetch's header byte range. It passes the original key in `x-goog-api-key` to both fixed Google HTTPS endpoints with redirects blocked. Google determines credential validity. The synthetic punctuation regression returned HTTP 503 before the fix and passed afterward, verifying exact header values for both probes. Unsafe synthetic values returned sanitized 503 responses before either probe ran.
+- Local verification on Node.js 24.15.0 passed all 57 web tests, ESLint, TypeScript checking, the webpack production build, and `git diff --check`. The test runner emitted its existing module-type warning. The fix awaits deployment and live verification.
 
 ### Owner-run deployment verification
 
@@ -189,4 +195,4 @@ The loopback runtime check exposed that Next.js can represent an empty POST as a
 
 - The cause of the earlier SQL Editor temporary-table error, SQLSTATE `42P01` (undefined table), remains unresolved.
 - The local `sslmode=require` setting encrypts traffic and leaves server identity unverified. [PostgreSQL SSL modes](https://www.postgresql.org/docs/17/libpq-ssl.html#LIBPQ-SSL-PROTECTION)
-- Checkpoint 1.3 remains open pending the owner-run authenticated checks and verified retirement. Supavisor certificate and hostname compatibility, transaction-mode SQL, deployed Gemini access, and the actual Vercel Node.js version remain unverified. Cross-instance load and sustained quotas remain unmeasured. Record the live results before starting the RAG pipeline.
+- Checkpoint 1.3 remains open. The next checkpoint is an owner-run authenticated check of the fixed revision after review and authorized deployment. Supavisor certificate and hostname compatibility, transaction-mode SQL, and deployed Gemini embedding and generation remain unverified. Verified diagnostic retirement is still required. Cross-instance load and sustained quotas remain unmeasured. Record the live results before starting the RAG pipeline.
