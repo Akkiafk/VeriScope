@@ -11,7 +11,7 @@ export default function PlaygroundPage() {
       <section className="page-intro playground-intro">
         <div>
           <h1>Playground</h1>
-          <p className="lede">{environment === "preview" ? "Ask about" : "Choose a question about"} retrieval, grounding, and evaluation across six original VeriScope technical notes.</p>
+          <p className="lede">Ask about retrieval, grounding, and evaluation across six original VeriScope technical notes.</p>
           {publicDisabled && <p className="lede">Live questions are currently disabled. The evaluation dashboard is available.</p>}
         </div>
         <Link className="playground-link" href="/evaluation">Evaluation dashboard <span aria-hidden="true">↗</span></Link>

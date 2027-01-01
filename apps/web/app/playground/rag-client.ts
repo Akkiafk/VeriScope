@@ -60,8 +60,8 @@ function responseProblem(httpStatus: number, code: unknown) {
   if (httpStatus === 429) return "Query limit reached. Wait and try again later.";
   if (code === "provider_unavailable") return "The answer provider is temporarily unavailable. Try again later.";
   if (code === "region_unavailable") return "Live questions are available only when your IP address is associated with India.";
-  if (code === "eligibility_required") return "Confirm your age, professional use, and agreement to the submission policy.";
-  if (code === "question_unavailable") return "Choose an approved question.";
+  if (code === "eligibility_required") return "Confirm your age, professional use, and permission to share the question.";
+  if (code === "restricted_content") return "Remove personal, sensitive, or confidential information before submitting.";
   if (httpStatus === 404 || httpStatus === 503 || httpStatus === 401 || httpStatus === 403) {
     return "Query serving is currently unavailable. You can still explore evaluation results.";
   }
