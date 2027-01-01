@@ -497,3 +497,9 @@ Artifacts are local at `data/processed/evaluation/phase5-synthetic-live.json`, `
 - **Final audit** — The CLI read-only audit returned `valid: 32`, `missing: 0`, `stale: 0`, `stored: 0` and `api_requests: 0`. A separate read-only database check matched the stored corpus, document and passage rows to the exact locally replayed bundle. The production view returned exactly six authorized documents and 32 scoped passages with 32 vectors at 768 dimensions. Across the production view, zero rows failed the corpus-purpose and document-rights join check. That check also made zero provider requests.
 - **Elapsed time** — January 1, 2027, 12:34:58–12:36:36 UTC. The bounded command took 98 seconds including 1 second for the load, 96 seconds for embedding, and 1 second for the CLI audit, to whole-second resolution. The separate rights-filtered read was outside that interval.
 - **Boundary** — The load and embedding authorization were used once. No public API route, inference enablement, billing change or deployment change was made.
+
+## Phase 6.3C — Minimal RAG API
+
+- **Database checkpoint** — Pushed ingestion checkpoint `042628a` to `origin/main` before implementation. Added one disabled-by-default serving migration for the pinned six-document, 32-passage notes snapshot. The restricted role can execute only the serving functions in the private schema. An atomic control row enforces rolling global budgets of three admissions per minute and 20 per 24 hours.
+- **Database verification** — Eleven tests passed on disposable PostgreSQL 17.12 with pgvector 0.8.2 using the approved notes and stand-in vectors. Verified the kill switch, denied table and view access, exact cosine scores and ties against Python, cross-corpus exclusion, rejection of ineligible snapshots, and both quota caps with eight concurrent connections.
+- **Next checkpoint** — Implement and verify the Node retrieval and generation adapter against the Python reference.
