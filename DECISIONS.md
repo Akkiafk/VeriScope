@@ -134,7 +134,13 @@ A **Proposed** entry records a design choice awaiting verification. An **Accepte
 
 ## ADR-018 — Authorized live research playground
 
-- **Status** — The owner accepted live research RAG as the product priority for Phase 6.3. The corpus and serving design are proposed, pending explicit approval.
+- **Status** — Historical feasibility proposal. The portfolio serving target and runtime decision are recorded in ADR-019.
 - **Corpus proposal** — Review original prose from five ACL proceedings editions. Bind owner approval to exact source bytes and retained passages, and resolve each intended service use. Keep QASPER clearance and research evaluation separate. [Candidate review](docs/phase-6.3a-corpus-rights.md)
 - **Serving proposal** — Start with an authenticated Vercel Preview on the existing Node.js 24 runtime. Port the online retrieval and generation subset against Python parity fixtures. Use a restricted Supabase role and shared transactional admission, provider budgets and a kill switch. Keep the Python ingestion and evaluation pipeline and the deployed static dashboard. [Feasibility and controls](docs/phase-6.3a-live-serving.md)
 - **Release gates** — Require verified provider rights, corpus allowlisting, parity, quotas and Preview access controls before live research use. Evaluate anonymous access separately. Keep a recorded synthetic option available if research serving is blocked.
+
+## ADR-019 — Account-free portfolio playground
+
+- **Status** — Accepted for product scope. The owner approved the five ACL editions for local passage review only and selected the existing Next.js Node.js runtime subject to feasibility. Python remains the authoritative offline reference. Content submission, production ingestion and live enablement await their own approvals.
+- **Decision** — Target one public query route, no application accounts, a single approved corpus, a restricted PostgreSQL role and one shared atomic request budget with an owner kill switch. Verify on a protected Preview with Vercel Authentication. Use the existing Supabase, Gemini and Vercel services and the platform IP rate-limit rule.
+- **Corpus proposal** — Start with original VeriScope technical notes with explicit owner-approved rights for storage, provider submission and public excerpts. Pursue external papers separately. Preserve the existing offline scoring framework and published synthetic results. [Portfolio MVP and critical path](docs/phase-6.3b-portfolio-mvp.md)

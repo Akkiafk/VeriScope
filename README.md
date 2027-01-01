@@ -11,9 +11,9 @@ npm run dev
 
 The home page links to the evaluation dashboard and the playground availability page. Evaluation is statically rendered from reviewed artifacts. Python owns ingestion, retrieval, generation, and evaluation.
 
-## Live research playground
+## Live portfolio playground
 
-The next product milestone is an authenticated live research Preview with Dense, BM25 and Hybrid RRF retrieval, Gemini answers and inspectable citations. The five ACL proceedings candidates await passage review, provider rights resolution and owner approval. The recorded synthetic playground is the fallback. [Corpus rights review](docs/phase-6.3a-corpus-rights.md) · [Serving proposal and checkpoints](docs/phase-6.3a-live-serving.md)
+The target is a public, account-free playground with Dense, BM25 and Hybrid RRF retrieval, live Gemini answers and abstention, linked evidence, and retrieval and generation timings. The proposed first corpus is original VeriScope technical notes, pending exact-content and service-use approval. Five ACL editions are approved for local passage review only. The dashboard displays the existing synthetic evaluation results. [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL corpus rights review](docs/phase-6.3a-corpus-rights.md)
 
 ## QASPER source and attribution
 

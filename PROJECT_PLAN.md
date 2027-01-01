@@ -2,22 +2,22 @@
 
 ## Objective
 
-Build a live research-paper retrieval-augmented generation (RAG) playground with reproducible evaluation and experiments. Verify it first in an authenticated owner Preview on Vercel. Keep the evaluation dashboard public and gate anonymous live access on a separate review. The project demonstrates practical AI engineering, information retrieval, evaluation, software engineering, and deployment skills for SWE, MLE, and AI Engineer roles.
+Build a public, account-free retrieval-augmented generation (RAG) playground and reproducible evaluation dashboard for a SWE, MLE and AI Engineer portfolio. Use a small authorized corpus, verify on a short owner Preview, and enable public queries only after rights, free-tier eligibility and serving checks.
 
-The original January 2, 2027 deadline is flexible. Prioritize correctness, learning, maintainability, and a working MVP.
+Target January 2, 2027. Prioritize a functioning live demo and the existing evaluation dashboard.
 
 ## MVP scope
 
-- Start with a small, separately authorized research corpus. Phase 6.3A recommends five ACL proceedings editions pending passage review, provider rights and owner approval. Preserve attribution and passage provenance. QASPER remains a separate, blocked corpus.
+- Start with separately authored technical notes, pending approval for exact content and service uses. Clearly label the corpus in the playground. Five ACL proceedings editions are approved for local passage review only. QASPER remains a separate, blocked corpus.
 - Implement baseline dense retrieval, BM25, and hybrid retrieval with Reciprocal Rank Fusion (RRF).
-- Generate grounded answers with citations to identifiable papers and supporting passages.
+- Generate grounded Gemini answers with citations and supporting passages. Abstain when evidence is insufficient.
 - Automate retrieval and generation evaluation separately. Compare configurations using reproducible, measured results on held-out data.
-- Let the owner submit a research question, select Dense, BM25 or Hybrid RRF, receive a grounded Gemini answer, and compare citations, evidence and execution metadata. Keep the recorded synthetic playground as the fallback.
+- Let eligible visitors submit questions without creating accounts, select Dense, BM25 or Hybrid RRF, inspect citations and evidence, see retrieval and generation latency, and open the existing evaluation dashboard.
 
 ## Non-goals
 
 - Self-hosted large models or an always-running application backend.
-- Paid infrastructure without explicit approval.
+- User accounts, paid services, additional infrastructure and multi-tenant operations for the portfolio MVP.
 - Expansion beyond the initial corpus, model fine-tuning, or optimization before baseline measurement.
 
 ## Proposed architecture and stack
@@ -28,7 +28,7 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | --- | --- |
 | Repository | One repository with `apps/web/` for the web app and `pipeline/` for offline work. |
 | Offline processing | Python for corpus ingestion, chunking, embedding, indexing, experiments, and evaluation. |
-| Online application | Next.js App Router, TypeScript, and Tailwind CSS in `apps/web/`, targeting Node.js 24.x. Phase 6.3B proposes a same-origin, owner-authenticated Node.js serving route subject to design approval. The public evaluation dashboard uses static artifacts. |
+| Online application | Next.js App Router, TypeScript, and Tailwind CSS in `apps/web/`, targeting Node.js 24.x. Phase 6.3B uses one proposed same-origin Node.js route, with a protected Preview for verification and account-free public access after approval. The public evaluation dashboard uses static artifacts. |
 | Persistence and retrieval | Supabase PostgreSQL for document and passage metadata and pgvector for dense search. Select a lightweight online BM25 implementation after verifying deployment and corpus constraints. Fuse ranked lists with RRF. |
 | Models | Initially use Gemini Embedding 2 (`gemini-embedding-2`) at 768 dimensions and Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`). An owner-run production smoke check confirmed access. Evaluate model quality during subsequent phases. |
 | Evaluation dashboard | Recharts visualizes measured evaluation artifacts. Run experiments offline. |
@@ -46,8 +46,8 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | 5 | Automated evaluation framework | Deliver an offline runner, separate retrieval and generation metrics, explicit coverage and stable JSON exports. Verify against authorized synthetic fixtures. Run a research comparison when a rights-cleared corpus is available. |
 | 6.2 | Product foundation and evaluation dashboard | Deliver the shared site shell and a credential-free dashboard using independently validated static synthetic run artifacts. Verify accessibility, metrics, artifact publication, and deployment. |
 | 6.3A | Research corpus rights and serving feasibility | Verify candidate rights evidence and serving constraints, document a minimal architecture, and request owner approval. |
-| 6.3B | Live owner Preview | Clear and ingest the approved corpus, verify parity and shared safeguards, then exercise all three strategies, citations, evidence and metadata on an authenticated Vercel Preview. |
-| 6.3 fallback | Recorded synthetic playground | If live research serving remains blocked, publish a separately reviewed recording with resolvable synthetic evidence and verify its public deployment. |
+| 6.3B | Live portfolio playground | Approve and dry-run a small corpus, verify restricted access, shared quotas and Python parity offline, then validate all three strategies, grounding, abstention and timings on a protected Preview. Enable account-free public querying only after audience, region and quota checks and explicit owner approval. |
+| 6.3 fallback | Recorded synthetic playground | If live serving remains blocked, the public dashboard remains available. A separately reviewed synthetic recording can demonstrate the product flow. |
 
 Phase 1.3 is complete. The owner verified production connectivity and diagnostic retirement, and the offline repository cleanup checks passed. The Phase 2.1 offline QASPER ingestion implementation is complete, independently reviewed, and accepted by the owner. Production corpus clearance remains blocked on source and provider rights, with zero papers cleared in the 30-candidate sample. Overall Phase 2 remains incomplete. Database and retrieval development can proceed independently using synthetic or explicitly authorized integration fixtures. Production indexing requires a rights-cleared corpus. Sustained quotas, cross-instance load, and public-serving safeguards remain open. [Phase 1.3 evidence](PROGRESS.md#phase-13--vercel-application-foundation-completed) · [Checkpoint 2.1 follow-up](PROGRESS.md#follow-up--local-audit-ingestion-and-rights-screening)
 
@@ -57,7 +57,7 @@ Phase 4 completed offline and bounded synthetic live verification. Generation qu
 
 Phase 5 completed the offline evaluation framework and verified the versioned result schema on live and mocked synthetic runs. The research benchmark remains blocked by corpus rights. [Phase 5 progress](PROGRESS.md#phase-5--automated-evaluation-framework)
 
-Phase 6.2 implements the product shell and static evaluation dashboard. Phase 6.3A recommends a pending ACL candidate corpus and a Node.js owner Preview. Research ingestion and live verification require owner approval. [Phase 6.3A findings](docs/phase-6.3a-live-serving.md) · [Corpus rights review](docs/phase-6.3a-corpus-rights.md)
+Phase 6.2 implements the product shell and static evaluation dashboard. Phase 6.3A reviewed the ACL candidates and runtime options. Phase 6.3B narrows the live MVP to one corpus and one Next.js route. [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL rights review](docs/phase-6.3a-corpus-rights.md)
 
 ## Evaluation protocol
 
