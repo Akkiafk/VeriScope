@@ -1,86 +1,91 @@
-\<h1 align="center">VeriScope\</h1>
+# VeriScope
 
-\<p align="center">
-&#x20; \<strong>Retrieve. Ground. Evaluate.\</strong>
-\</p>
+### Retrieve. Ground. Evaluate.
 
-\<p align="center">
-&#x20; An evaluation-driven Retrieval-Augmented Generation system for exploring retrieval strategies, generating grounded answers, and analyzing RAG performance.
-\</p>
+An evaluation-driven Retrieval-Augmented Generation (RAG) system for exploring retrieval strategies, generating grounded answers, and analyzing RAG performance.
 
-\<p align="center">
-&#x20; \<a href="[https://veriscope-ochre.vercel.app/](https://veriscope-ochre.vercel.app/)">Live Demo\</a> •
-&#x20; \<a href="[https://veriscope-ochre.vercel.app/playground](https://veriscope-ochre.vercel.app/playground)">Playground\</a> •
-&#x20; \<a href="[https://veriscope-ochre.vercel.app/evaluation](https://veriscope-ochre.vercel.app/evaluation)">Evaluation Dashboard\</a>
-\</p>
+[Live Demo](https://veriscope-ochre.vercel.app/) · [Research Playground](https://veriscope-ochre.vercel.app/playground) · [Evaluation Dashboard](https://veriscope-ochre.vercel.app/evaluation)
 
-\<p align="center">
-&#x20; \<img src="[https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white](https://img.shields.io/badge/Python-3776AB?style=flat-square\&logo=python\&logoColor=white)" alt="Python">
-&#x20; \<img src="[https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white](https://img.shields.io/badge/Next.js-000000?style=flat-square\&logo=nextdotjs\&logoColor=white)" alt="Next.js">
-&#x20; \<img src="[https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square\&logo=typescript\&logoColor=white)" alt="TypeScript">
-&#x20; \<img src="[https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square\&logo=supabase\&logoColor=white)" alt="Supabase">
-&#x20; \<img src="[https://img.shields.io/badge/Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white](https://img.shields.io/badge/Gemini-4285F4?style=flat-square\&logo=googlegemini\&logoColor=white)" alt="Gemini">
-&#x20; \<img src="[https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white](https://img.shields.io/badge/Vercel-000000?style=flat-square\&logo=vercel\&logoColor=white)" alt="Vercel">
-\</p>
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
+![VeriScope Homepage](docs/screenshots/homepage.png)
 
+---
 
 ## Overview
 
 VeriScope is an end-to-end Retrieval-Augmented Generation (RAG) system designed to investigate how different retrieval techniques influence evidence selection, answer generation, and overall system performance.
 
-Unlike a conventional document chatbot, VeriScope focuses on both **answer generation and measurable evaluation**. It provides a research playground where users can experiment with different retrieval strategies, inspect retrieved evidence, and explore answers grounded in source documents.
+Unlike conventional document chatbots, VeriScope focuses on both **grounded answer generation and measurable evaluation**.
 
-The project combines information retrieval, large language models, vector databases, automated evaluation, and full-stack engineering into a publicly deployed application.
+It provides an interactive research playground where users can experiment with retrieval strategies, generate evidence-backed answers, inspect source citations, and explore recorded evaluation results.
+
+The project combines information retrieval, large language models, vector databases, automated evaluation, and full-stack engineering into a deployed application.
 
 ## Key Features
 
-- **Multiple Retrieval Strategies** — Experiment with Dense Retrieval, BM25, and Hybrid Retrieval using Reciprocal Rank Fusion (RRF).
-- **Grounded Answer Generation** — Generate answers using retrieved document passages rather than relying solely on the language model's internal knowledge.
-- **Source Citations** — Trace generated answers back to their supporting evidence.
-- **Research Playground** — Explore retrieval configurations through an interactive interface.
-- **Automated Evaluation** — Measure retrieval effectiveness and generation quality independently.
-- **Evaluation Dashboard** — Visualize and compare recorded experimental results.
-- **Performance Tracking** — Inspect retrieval latency, generation latency, token consumption, and retrieved passages.
-- **Controlled Public Inference** — Rate limiting, request validation, usage caps, and an emergency serving switch.
+- **Dense Retrieval** — Semantic search using vector embeddings and cosine similarity.
+- **BM25 Retrieval** — Lexical search optimized for keyword matches and technical terminology.
+- **Hybrid Retrieval** — Combines semantic and lexical rankings using Reciprocal Rank Fusion (RRF).
+- **Grounded Answer Generation** — Generates answers using retrieved document passages.
+- **Source Citations** — Connects generated answers to supporting evidence.
+- **Research Playground** — Interactive interface for experimenting with retrieval strategies.
+- **Automated Evaluation** — Independently measures retrieval effectiveness and generation quality.
+- **Evaluation Dashboard** — Visualizes recorded experimental results.
+- **Performance Tracking** — Displays retrieval latency, generation latency, and token consumption.
+- **Controlled Public Inference** — Includes rate limiting, request validation, usage caps, and an emergency serving switch.
+
+---
 
 ## How to Use VeriScope
 
-### 1. Open the Playground
+### 1. Open the Research Playground
 
-Visit the [live playground](https://veriscope-ochre.vercel.app/playground).
+Visit the [VeriScope Playground](https://veriscope-ochre.vercel.app/playground).
 
-Select one of the available technical questions and choose a retrieval strategy.
+Select one of the available technical questions.
 
-### 2. Choose a Retrieval Strategy
+### 2. Select a Retrieval Strategy
 
-| Strategy   | Description                                                                                |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| Dense      | Uses semantic embeddings and cosine similarity to retrieve contextually relevant passages. |
-| BM25       | Uses lexical relevance to retrieve passages based on keyword matches and term importance.  |
-| Hybrid RRF | Combines semantic and lexical retrieval rankings using Reciprocal Rank Fusion.             |
+Choose how VeriScope retrieves relevant evidence from its document corpus.
+
+| Strategy | Best suited for |
+| --- | --- |
+| Dense Retrieval | Semantic similarity and conceptual questions |
+| BM25 | Exact keywords, identifiers, and technical terminology |
+| Hybrid RRF | Combining semantic and lexical relevance |
 
 ### 3. Generate an Answer
 
-Complete the eligibility declarations, where applicable, and generate an answer.
+Complete the required eligibility declarations and generate an answer.
 
 VeriScope retrieves relevant passages, constructs an evidence-grounded prompt, and generates a response using Gemini.
 
+![Research Playground](docs/screenshots/playground.png)
 
+### 4. Explore Source Citations
 
-### 4. Inspect the Supporting Evidence
+Generated answers contain citations that reference supporting document passages.
 
-Each grounded answer includes source citations that connect the generated response to its supporting document passages.
+Click on a citation to inspect its source evidence and understand how the answer was constructed.
 
-Users can inspect the retrieved evidence and analyze the retrieval and generation performance.
+Users can also inspect retrieval latency, generation latency, token usage, and retrieved passages.
 
-
+![Source Citations](docs/screenshots/citations.png)
 
 ### 5. Explore the Evaluation Dashboard
 
-Visit the [evaluation dashboard](https://veriscope-ochre.vercel.app/evaluation) to explore recorded experiments and compare retrieval and generation metrics.
+Visit the [Evaluation Dashboard](https://veriscope-ochre.vercel.app/evaluation) to explore recorded experiments and compare retrieval and generation metrics.
 
+![Evaluation Dashboard](docs/screenshots/evaluation.png)
 
+---
 
 ## System Architecture
 
@@ -88,7 +93,8 @@ Visit the [evaluation dashboard](https://veriscope-ochre.vercel.app/evaluation) 
 flowchart TD
     A[Source Documents] --> B[Document Processing and Chunking]
     B --> C[Gemini Embeddings]
-    C --> D[(PostgreSQL and pgvector)]
+    B --> D[(PostgreSQL and pgvector)]
+    C --> D
 
     E[User Question] --> F[Next.js API]
     F --> G[Retrieval Engine]
@@ -111,85 +117,133 @@ flowchart TD
     N --> O[Answer and Supporting Evidence]
 ```
 
-VeriScope separates document ingestion, retrieval, generation, and evaluation into distinct components, allowing individual stages to be tested and compared independently.
+VeriScope separates document ingestion, retrieval, generation, and evaluation into independent components.
+
+This modular architecture enables individual stages to be tested, evaluated, and improved without redesigning the entire system.
 
 ## Retrieval Strategies
 
 ### Dense Retrieval
 
-Documents and queries are represented as numerical embeddings. Relevant passages are retrieved using cosine similarity between query and document embeddings.
+Dense retrieval represents documents and queries as numerical embeddings in a high-dimensional vector space.
 
-Dense retrieval is particularly useful when questions and relevant passages express similar concepts using different vocabulary.
+VeriScope uses cosine similarity to identify passages that are semantically relevant to a query.
+
+This approach is particularly useful when a question and its supporting evidence express similar concepts using different vocabulary.
 
 ### BM25
 
-BM25 is a lexical retrieval algorithm that ranks documents using term frequency, inverse document frequency, and document length normalization.
+BM25 is a lexical retrieval algorithm that ranks documents based on term frequency, inverse document frequency, and document length normalization.
 
-It is particularly useful for exact identifiers, technical terminology, and keyword-sensitive queries.
+It is particularly effective for queries involving exact identifiers, domain-specific terminology, and keyword-sensitive information.
 
 ### Hybrid Retrieval
 
-Hybrid retrieval combines the rankings produced by Dense Retrieval and BM25 using Reciprocal Rank Fusion.
+Hybrid retrieval combines the rankings produced by Dense Retrieval and BM25 using Reciprocal Rank Fusion (RRF).
 
-Rather than directly combining incompatible similarity scores, RRF combines the relative ranking positions of retrieved passages.
+The RRF score for a document is calculated as:
 
-This allows the system to benefit from both semantic similarity and lexical relevance.
+$$
+RRF(d) = \sum_{r \in R} \frac{1}{k + rank_r(d)}
+$$
+
+Where:
+
+- `d` represents a retrieved document or passage.
+- `R` represents the collection of retrieval rankings.
+- `rank_r(d)` represents the position of the document in a ranking.
+- `k` is a ranking constant.
+
+Instead of directly combining incompatible similarity scores, RRF combines relative ranking positions.
+
+This allows VeriScope to benefit from both semantic similarity and lexical relevance.
+
+---
 
 ## Evaluation Framework
 
 A central objective of VeriScope is to evaluate RAG systems beyond subjective answer quality.
 
-The evaluation pipeline separates retrieval effectiveness from generation performance.
+The evaluation pipeline separates retrieval effectiveness from generation performance, enabling independent analysis of both stages.
 
 ### Retrieval Evaluation
 
-| Metric       | Purpose                                                                |
-| ------------ | ---------------------------------------------------------------------- |
-| Recall\@K    | Measures how much relevant evidence was successfully retrieved.        |
-| Precision\@K | Measures the proportion of retrieved passages that are relevant.       |
-| MRR          | Measures how early the first relevant passage appears.                 |
-| nDCG\@K      | Evaluates ranking quality while accounting for relevance and position. |
-| Hit Rate\@K  | Measures whether at least one relevant passage was retrieved.          |
+| Metric | Description |
+| --- | --- |
+| Recall@K | Measures how much relevant evidence was successfully retrieved. |
+| Precision@K | Measures the proportion of retrieved passages that are relevant. |
+| MRR | Measures how early the first relevant passage appears. |
+| nDCG@K | Evaluates ranking quality while accounting for relevance and position. |
+| Hit Rate@K | Measures whether at least one relevant passage was retrieved. |
 
 ### Generation Evaluation
 
-The generation evaluation framework analyzes answer correctness, citation quality, and abstention behavior when sufficient evidence is unavailable.
+The generation evaluation framework analyzes:
 
-Recorded evaluation runs distinguish mocked experiments, live synthetic experiments, and model-judged evaluations.
+- Answer correctness.
+- Citation quality.
+- Grounding in retrieved evidence.
+- Abstention behavior when sufficient evidence is unavailable.
+
+Evaluation results distinguish between synthetic experiments and other evaluation configurations to avoid presenting unsupported performance claims.
 
 ### Production Smoke Tests
 
 All three retrieval strategies were successfully verified against the deployed production system.
 
-| Metric             |    Dense |     BM25 | Hybrid RRF |
-| ------------------ | -------: | -------: | ---------: |
-| Retrieval latency  | 1,911 ms | 1,128 ms |   2,523 ms |
-| Generation latency | 3,521 ms |   921 ms |   2,849 ms |
-| Combined latency   |   5.43 s |   2.05 s |     5.37 s |
-| Retrieved passages |        5 |        5 |          5 |
-| Generation tokens  |    1,252 |    1,243 |      1,346 |
+| Metric | Dense | BM25 | Hybrid RRF |
+| --- | ---: | ---: | ---: |
+| Retrieval latency | 1,911 ms | 1,128 ms | 2,523 ms |
+| Generation latency | 3,521 ms | 921 ms | 2,849 ms |
+| Combined latency | 5.43 s | 2.05 s | 5.37 s |
+| Retrieved passages | 5 | 5 | 5 |
+| Generation tokens | 1,252 | 1,243 | 1,346 |
 
-> These measurements are individual production smoke tests conducted using different questions. They are not controlled benchmarks and should not be interpreted as evidence that one retrieval strategy consistently outperforms another.
+> These measurements are individual production smoke tests conducted using different questions. They are not controlled comparative benchmarks and should not be interpreted as evidence that one retrieval strategy consistently outperforms another.
+
+---
 
 ## Technology Stack
 
-| Layer           | Technology                                      |
-| --------------- | ----------------------------------------------- |
-| Frontend        | Next.js, React, TypeScript, Tailwind CSS        |
-| Backend         | Next.js API Routes, Python                      |
-| Database        | Supabase, PostgreSQL                            |
-| Vector Storage  | pgvector                                        |
-| Embedding Model | Gemini Embedding 2                              |
-| Language Model  | Gemini 3.5 Flash Lite                           |
-| Retrieval       | Cosine Similarity, BM25, Reciprocal Rank Fusion |
-| Visualization   | Recharts                                        |
-| Testing         | Pytest, Node.js Test Runner                     |
-| Deployment      | Vercel                                          |
-| Version Control | Git, GitHub                                     |
+| Layer | Technology |
+| --- | --- |
+| Frontend | Next.js, React, TypeScript, Tailwind CSS |
+| Backend | Next.js API Routes, Python |
+| Database | Supabase, PostgreSQL |
+| Vector Storage | pgvector |
+| Embedding Model | Gemini Embedding 2 |
+| Language Model | Gemini 3.5 Flash Lite |
+| Retrieval | Cosine Similarity, BM25, Reciprocal Rank Fusion |
+| Data Visualization | Recharts |
+| Testing | Pytest, Node.js Test Runner |
+| Deployment | Vercel |
+| Version Control | Git, GitHub |
+
+## Engineering Highlights
+
+- Modular retrieval, generation, and evaluation pipelines.
+- Persistent vector storage using PostgreSQL and pgvector.
+- Hybrid retrieval without directly combining incompatible relevance scores.
+- Evidence-grounded prompt construction and citation validation.
+- Independent retrieval and generation evaluation.
+- Serverless deployment without hosting large machine learning models.
+- API rate limiting, usage controls, and error handling.
+- Automated testing and reproducible experiment tracking.
+- Deployment using free-tier infrastructure.
+
+---
 
 ## Getting Started
 
-Clone the repository:
+### Prerequisites
+
+- Git
+- Node.js and npm
+- Python
+- Gemini API credentials for live inference
+- Supabase project for database-backed retrieval
+
+### Clone the Repository
 
 ```bash
 git clone https://github.com/Akkiafk/VeriScope.git
@@ -204,13 +258,15 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-Live inference requires the appropriate Gemini API credentials, Supabase database configuration, an ingested corpus, and serving configuration.
+Live inference requires the appropriate Gemini API credentials, Supabase database configuration, an ingested document corpus, and serving configuration.
 
 Never commit API keys or database credentials to version control.
 
 ### Run Web Tests
+
+From the repository root:
 
 ```bash
 cd apps/web
@@ -225,28 +281,23 @@ npx tsc --noEmit
 npm run build
 ```
 
-For additional architecture decisions, development progress, and implementation details, refer to the project documentation.
+For additional implementation details, architectural decisions, and experiment records, refer to the project documentation.
 
-## Project Documentation
-
-| Document                           | Description                                                  |
-| ---------------------------------- | ------------------------------------------------------------ |
-| [PROJECT_PLAN.md](PROJECT_PLAN.md) | Project objectives, implementation phases, and milestones.   |
-| [PROGRESS.md](PROGRESS.md)         | Development progress, experiments, and verification results. |
-| [DECISIONS.md](DECISIONS.md)       | Architectural decisions and engineering trade-offs.          |
-| [AGENTS.md](AGENTS.md)             | Repository conventions and development guidelines.           |
+---
 
 ## Current Scope and Limitations
 
 VeriScope v1.0 is a deployed, evaluation-oriented RAG MVP.
 
-The public release currently operates with:
+The current public release includes:
 
 - Four approved technical questions.
 - A corpus of six authorized technical notes.
-- Restricted public inference for eligible adult professional users in India.
-- Free-tier infrastructure and bounded inference quotas.
+- Three retrieval strategies.
+- Live grounded answer generation.
 - Synthetic evaluation datasets.
+- Restricted inference for eligible adult professional users in India.
+- Bounded inference quotas using free-tier infrastructure.
 
 The full QASPER research-paper corpus and research-scale benchmark evaluation are not included in the current production release.
 
@@ -254,18 +305,39 @@ Public free-text submission remains deferred pending additional provider-complia
 
 ## Roadmap
 
-- Expand the corpus to research papers from QASPER.
-- Introduce free-text question submission with appropriate safeguards.
-- Conduct held-out research-scale retrieval and generation evaluations.
-- Explore reranking and advanced retrieval techniques.
-- Improve citation faithfulness and grounding evaluation.
-- Expand comparative experiments across RAG configurations.
+- [x] Document ingestion and chunking
+- [x] Vector embeddings and persistent storage
+- [x] Dense retrieval
+- [x] BM25 retrieval
+- [x] Hybrid retrieval using RRF
+- [x] Grounded answer generation
+- [x] Source citations
+- [x] Automated evaluation framework
+- [x] Interactive research playground
+- [x] Evaluation dashboard
+- [x] Public MVP deployment
+- [ ] Full QASPER research-paper corpus
+- [ ] Free-text question submission
+- [ ] Research-scale held-out evaluation
+- [ ] Advanced retrieval and reranking
+- [ ] Expanded grounding and faithfulness evaluation
+
+---
+
+## Project Documentation
+
+| Document | Description |
+| --- | --- |
+| [PROJECT_PLAN.md](PROJECT_PLAN.md) | Project objectives, implementation phases, and milestones. |
+| [PROGRESS.md](PROGRESS.md) | Development progress, experiments, and verification results. |
+| [DECISIONS.md](DECISIONS.md) | Architectural decisions and engineering trade-offs. |
+| [AGENTS.md](AGENTS.md) | Repository conventions and development guidelines. |
 
 ## Author
 
 **Aakash**
 
-Engineering Student · Delhi Technological University
+Engineering Student at Delhi Technological University (DTU).
 
 Interested in Artificial Intelligence, Machine Learning, Information Retrieval, and Software Engineering.
 
@@ -273,8 +345,12 @@ Interested in Artificial Intelligence, Machine Learning, Information Retrieval, 
 
 ## License
 
+This project is licensed under the MIT License.
+
 See the [LICENSE](LICENSE) file for details.
 
 ---
 
-\<p align="center">   Built to explore, understand, and evaluate Retrieval-Augmented Generation systems. \</p>
+**VeriScope — Retrieve. Ground. Evaluate.**
+
+Built to explore, understand, and evaluate Retrieval-Augmented Generation systems.
