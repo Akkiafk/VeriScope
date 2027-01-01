@@ -1,5 +1,15 @@
 # VeriScope
-Research paper RAG system with hybrid retrieval, grounded citations, automated evaluation, and comparative retrieval experiments.
+Research-oriented retrieval-augmented generation with dense, BM25, and hybrid RRF retrieval, grounded citations, and reproducible evaluation. The public frontend shows recorded synthetic experiments. QASPER corpus clearance and live public queries remain pending.
+
+Run the credential-free product frontend locally with Node.js 24.
+
+```sh
+cd apps/web
+npm ci
+npm run dev
+```
+
+The home page links to the evaluation dashboard and the playground availability page. Evaluation is statically rendered from reviewed artifacts. Python owns ingestion, retrieval, generation, and evaluation.
 
 ## QASPER source and attribution
 
@@ -203,7 +213,7 @@ The evaluator reconstructs source paragraphs from stored character spans, joins 
 - **Abstention.** Unanswerable is the positive class. TP is an abstention on an unanswerable question, FP an abstention on an answerable question, TN an answer on an answerable question, and FN an answer on an unanswerable question. Accuracy is `(TP+TN)/(TP+TN+FP+FN)`, precision `TP/(TP+FP)`, recall `TP/(TP+FN)` and F1 `2TP/(2TP+FP+FN)`. False abstention is `FP/(FP+TN)`. Unanswerable answering rate is `FN/(TP+FN)`. Zero denominators are `null`. Confusion counts use completed answer or abstention responses, including a successful retrieval with no evidence fitting the budget. Retrieval, provider and validation failures stay outside the confusion matrix and lower reported coverage. Ambiguous answerability is excluded from label-dependent scores.
 - **Judging.** The optional `veriscope-judge-v1` rubric scores correctness against acceptable references as incorrect, partial, or correct. A separate call scores each claim's groundedness against the actual packed evidence and citation support against its cited subset. These verdicts are unsupported, partial, or supported. All three use 0, 0.5 and 1 respectively. Support averages claims within each answer, then averages available answers. The export reports judge statuses, available samples, and unsupported and partially supported claim counts. A separate system instruction treats all JSON fields as untrusted data, and the scorer validates completed response types, exact fields and verdict counts. Local citation reference checks report missing or invalid references independently. Judge verdicts are model assessments and can be sensitive to wording, prompt injection, and model bias. Disabled judging leaves its scores unavailable.
 
-### Result JSON and dashboard integration
+### Local result JSON
 
 The versioned result object uses `schema_version: 1`. Its top-level fields include `run_id`, `timestamp_utc`, `git`, `status`, `provider_mode`, `dataset`, `corpus`, `configuration`, `fixture`, `questions`, `aggregate`, `provider`, and `runtime_ms`. Use `dataset.kind` and `provider_mode` to distinguish synthetic or research datasets and live or mocked providers. Dataset SHA-256 hashes canonical scoring records sorted by ID. Corpus metadata includes the stored manifest digest and a separate hash of eligible passage IDs and source content hashes. Remote vector values can vary.
 
@@ -218,3 +228,17 @@ Reproduce the offline synthetic comparison using the disposable local PostgreSQL
 VERISCOPE_EVALUATION_TEST_OUTPUT=data/processed/evaluation/phase5-synthetic-mocked.json \
   .venv/bin/python -m pytest -q pipeline/tests/test_evaluation.py -k end_to_end_three_strategies
 ```
+
+### Publish synthetic results to the dashboard
+
+The three Phase 5 source exports stay under the ignored `data/processed/evaluation/` directory. Keep their original run IDs and use the exact exports recorded in [Phase 5 progress](PROGRESS.md#phase-5--automated-evaluation-framework). The publishing command reads those three files, checks their provider modes, splits, and judge configuration, and regenerates [runs.v1.json](apps/web/evaluation/runs.v1.json) without contacting a provider or a database.
+
+```sh
+npm --prefix apps/web run publish:evaluation
+npm --prefix apps/web test
+git diff -- apps/web/evaluation/runs.v1.json
+```
+
+Before committing a publication, review the input authorization, run identities and modes, and the resulting diff. The shared [schema-v1 contract](apps/web/evaluation/contract.ts) allowlists public metadata, Git provenance, configuration, dataset and corpus fingerprints, aggregate measurements, provider counts, and runtime. It drops the complete question-level tree, selected question IDs, exclusion identifiers, internal corpus IDs, fixture details, and other unlisted fields. The strict runtime decoder rejects unexpected fields, unknown schema versions, unsupported strategy and K combinations, malformed values, and inconsistent score or coverage counts. Use a reviewed contract revision for new dataset types or metadata.
+
+The web tests compare retained metrics and configuration against the original exports when they are present. Clean checkouts can validate the committed projections independently. The dashboard labels missing values as **Unavailable** and preserves measured zeros. It shows each run separately with coverage and exact-value tables alongside the interactive retrieval chart. Recorded mock latencies describe test execution. The current artifacts include a live-provider synthetic test, a live-provider synthetic development judge run, and a mocked synthetic test. Research benchmark results and the recorded synthetic playground remain future work.

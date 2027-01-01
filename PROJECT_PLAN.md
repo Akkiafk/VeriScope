@@ -8,11 +8,11 @@ The original January 2, 2027 deadline is flexible. Prioritize correctness, learn
 
 ## MVP scope
 
-- Use QASPER research papers as the initial corpus and preserve attribution and passage provenance.
+- Use QASPER research papers as the candidate research corpus, pending clearance. Preserve attribution and passage provenance.
 - Implement baseline dense retrieval, BM25, and hybrid retrieval with Reciprocal Rank Fusion (RRF).
 - Generate grounded answers with citations to identifiable papers and supporting passages.
 - Automate retrieval and generation evaluation separately. Compare configurations using reproducible, measured results on held-out data.
-- Provide an interactive research playground and an evaluation dashboard on a functional public website.
+- Provide a recorded synthetic playground and an evaluation dashboard on a functional public website.
 
 ## Non-goals
 
@@ -28,7 +28,7 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | --- | --- |
 | Repository | One repository with `apps/web/` for the web app and `pipeline/` for offline work. |
 | Offline processing | Python for corpus ingestion, chunking, embedding, indexing, experiments, and evaluation. |
-| Online application | Next.js App Router, TypeScript, and Tailwind CSS in `apps/web/`, targeting Node.js 24.x. Next.js server-side routes will validate requests, retrieve evidence, and call generation. |
+| Online application | Next.js App Router, TypeScript, and Tailwind CSS in `apps/web/`, targeting Node.js 24.x. The initial public release uses a credential-free frontend. A public live-query endpoint requires a separate approved serving design. |
 | Persistence and retrieval | Supabase PostgreSQL for document and passage metadata and pgvector for dense search. Select a lightweight online BM25 implementation after verifying deployment and corpus constraints. Fuse ranked lists with RRF. |
 | Models | Initially use Gemini Embedding 2 (`gemini-embedding-2`) at 768 dimensions and Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`). An owner-run production smoke check confirmed access. Evaluate model quality during subsequent phases. |
 | Evaluation dashboard | Recharts visualizes measured evaluation artifacts. Run experiments offline. |
@@ -44,7 +44,8 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | 3 | Offline retrieval | Implement dense, BM25, and hybrid RRF retrieval over a corpus-scoped candidate set. Verify all three strategies with synthetic fixtures. |
 | 4 | Grounded answer generation | Add an offline Python interface and CLI that retrieve evidence and generate citation-validated answers. Verify all strategies, insufficient evidence, and prompt injection with bounded synthetic live checks. |
 | 5 | Automated evaluation framework | Deliver an offline runner, separate retrieval and generation metrics, explicit coverage and stable JSON exports. Verify against authorized synthetic fixtures. Run a research comparison when a rights-cleared corpus is available. |
-| 6 | Public MVP | Build the evaluation dashboard from versioned result JSON, deliver a research playground, and verify both at the public Vercel URL. Exercise the main user journey, citation links, and failure handling. Confirm deployment checks, request limits, and quota safeguards. |
+| 6.2 | Product foundation and evaluation dashboard | Deliver the shared site shell and a credential-free dashboard using independently validated static synthetic run artifacts. Verify accessibility, metrics, artifact publication, and deployment. |
+| 6.3 | Recorded synthetic playground | Publish a separately reviewed recording with resolvable synthetic evidence, exercise the main product journey, and verify the public Vercel deployment. |
 
 Phase 1.3 is complete. The owner verified production connectivity and diagnostic retirement, and the offline repository cleanup checks passed. The Phase 2.1 offline QASPER ingestion implementation is complete, independently reviewed, and accepted by the owner. Production corpus clearance remains blocked on source and provider rights, with zero papers cleared in the 30-candidate sample. Overall Phase 2 remains incomplete. Database and retrieval development can proceed independently using synthetic or explicitly authorized integration fixtures. Production indexing requires a rights-cleared corpus. Sustained quotas, cross-instance load, and public-serving safeguards remain open. [Phase 1.3 evidence](PROGRESS.md#phase-13--vercel-application-foundation-completed) · [Checkpoint 2.1 follow-up](PROGRESS.md#follow-up--local-audit-ingestion-and-rights-screening)
 
@@ -52,7 +53,9 @@ Checkpoints 2.2 through 2.4 are complete for storage, embedding, and offline ret
 
 Phase 4 completed offline and bounded synthetic live verification. Generation quality, citation support, and retrieval baselines on research papers remain evaluation work. [Phase 4 results](PROGRESS.md#phase-4--grounded-answer-generation)
 
-Phase 5 completed the offline evaluation framework and verified the versioned result schema on live and mocked synthetic runs. The research benchmark remains blocked by corpus rights, and the dashboard is a later checkpoint. [Phase 5 progress](PROGRESS.md#phase-5--automated-evaluation-framework)
+Phase 5 completed the offline evaluation framework and verified the versioned result schema on live and mocked synthetic runs. The research benchmark remains blocked by corpus rights. [Phase 5 progress](PROGRESS.md#phase-5--automated-evaluation-framework)
+
+Phase 6.2 implements the product shell and static evaluation dashboard. Phase 6.3 is the recorded synthetic playground. The QASPER and public live-serving gates remain open. [Product decision](DECISIONS.md#adr-017--static-public-product-and-evaluation-artifacts)
 
 ## Evaluation protocol
 
