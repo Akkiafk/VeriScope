@@ -660,5 +660,19 @@ Revalidate the release candidate and remote tips before preparing a new SHA-pinn
 - **Implementation** — Production now exposes only four exact reviewed questions, rejects every other question before database or Gemini access, and sends canonical preset text upstream. The public UI uses a preset dropdown. Protected Preview retains custom-question support. Existing declarations, India-region checks, host/origin checks, citation validation, database admission, rate limiting, and kill switches remain in place.
 - **Verification** — The 98 web tests, ESLint, Next.js typecheck, and webpack production build pass. The Python and Supabase suites pass 299 tests with 20 environment-dependent skips. Git whitespace checks pass.
 - **Free Tier disclosure** — The privacy page now explains that Gemini Free Tier may use submitted prompt and response content to improve Google products and machine learning technologies and that human reviewers may read or annotate it.
-- **Operational limit reconciliation** — The intended edge WAF limit is exactly 3 POST requests per 60 seconds per IP. The database remains limited to 3 admitted requests per minute and 20 per 24 hours. No environment variables, WAF rule, Supabase state, deployment, or live inference call was changed in this implementation phase.
-- **Remaining blocker** — Owner-operated final verification must reconcile the Vercel dashboard configuration to the intended 3/60-second rule, confirm the canonical deployment and quota headroom, verify the 429 and India gates with the database switch off, then enable the database switch only after deploying and authorizing the reviewed preset-only release.
+- **Operational configuration** — The live edge WAF limit is 2 POST requests per 60 seconds per IP, with 429 beginning on the third request. The database remains limited to 3 admitted requests per minute and 20 per 24 hours.
+- **Closeout state** — No repository implementation change was made during the production evidence closeout. Sustained public preset-only inference is enabled by the owner-verified deployment, subject to the documented provider-compliance and deployment-inventory limitations.
+
+## Phase 7 — Scoped preset-only public MVP complete
+
+- **Live release** — The owner confirmed Production commit `aaf5fd9` on deployment `9Hi1kovh5` and the sustained preset-only public MVP at https://veriscope-ochre.vercel.app.
+- **Live serving** — All three retrieval strategies successfully generated live grounded answers. The owner manually verified citation navigation. Every smoke request retrieved five passages.
+- **Production smoke measurements** — These are individual smoke measurements using different questions, not controlled comparative benchmarks:
+  - Dense: retrieval 1911 ms, generation 3521 ms, generation tokens 1252.
+  - BM25: retrieval 1128 ms, generation 921 ms, generation tokens 1243.
+  - Hybrid RRF: retrieval 2523 ms, generation 2849 ms, generation tokens 1346.
+- **Regional and edge controls** — A non-India request returned HTTP 403 `region_unavailable`. The public WAF is configured for 2 POST requests per 60 seconds per IP, with HTTP 429 observed beginning on the third request. The direct deployment URL returned HTTP 302 to Vercel authentication.
+- **Provider scope** — The Gemini project remains on Free Tier.
+- **Preserved safeguards** — The existing 3-admitted-request-per-minute and 20-per-24-hour database limits and the emergency `veriscope_rag.control` kill switch remain in place.
+- **Scoped limitations** — Public input is limited to four approved questions and the six original authorized technical notes. The audience is adult professional users in India. The evaluation remains synthetic rather than a full research benchmark, free-text public input remains deferred, and QASPER has no full public evaluation.
+- **Outstanding review items** — Provider-compliance obligations remain subject to final review, and the completeness of the Vercel deployment inventory has not been established. These limitations do not retract the owner-confirmed live preset-only release.
