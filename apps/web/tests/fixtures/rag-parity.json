@@ -1,0 +1,238 @@
+{
+  "question": "ＳＴＲＡＳＳＥ CAFÉ 42 Ꭰ ı σ",
+  "token_input": "ＳＴＲＡＳＳＥ CAFÉ 42 Ꭰ ı σ ẞ café ꭰ ς ﬃ_² ½",
+  "tokens": [
+    "strasse",
+    "café",
+    "42",
+    "Ꭰ",
+    "ı",
+    "σ",
+    "ss",
+    "café",
+    "Ꭰ",
+    "σ",
+    "ffi",
+    "2",
+    "1",
+    "2"
+  ],
+  "passages": [
+    {
+      "corpus_id": "veriscope-technical-notes-v1",
+      "chunk_id": "a",
+      "document_id": "paper",
+      "title": "Sensor Specs",
+      "section_heading": "Calibration",
+      "text": "Straße CAFÉ 42",
+      "authors": [
+        "Synthetic Author"
+      ],
+      "source_id": "spec-01",
+      "source_url": "https://example.com/a",
+      "source_version": "1",
+      "license_id": "synthetic",
+      "license_url": "https://example.com/license",
+      "attribution": "Original synthetic fixture.",
+      "part": "body",
+      "section_index": 1,
+      "chunk_ordinal": 0,
+      "paragraph_spans": [
+        {
+          "paragraph_index": 1,
+          "start": 0,
+          "end": 14
+        }
+      ]
+    },
+    {
+      "corpus_id": "veriscope-technical-notes-v1",
+      "chunk_id": "b",
+      "document_id": "paper",
+      "title": "Sensor Specs",
+      "section_heading": "Calibration",
+      "text": "STRASSE café_42",
+      "authors": [
+        "Synthetic Author"
+      ],
+      "source_id": "spec-01",
+      "source_url": "https://example.com/b",
+      "source_version": "1",
+      "license_id": "synthetic",
+      "license_url": "https://example.com/license",
+      "attribution": "Original synthetic fixture.",
+      "part": "body",
+      "section_index": 1,
+      "chunk_ordinal": 0,
+      "paragraph_spans": [
+        {
+          "paragraph_index": 1,
+          "start": 0,
+          "end": 16
+        }
+      ]
+    },
+    {
+      "corpus_id": "veriscope-technical-notes-v1",
+      "chunk_id": "c",
+      "document_id": "paper",
+      "title": "Sensor Specs",
+      "section_heading": "Calibration",
+      "text": "ꭰ ı ς Straße",
+      "authors": [
+        "Synthetic Author"
+      ],
+      "source_id": "spec-01",
+      "source_url": "https://example.com/c",
+      "source_version": "1",
+      "license_id": "synthetic",
+      "license_url": "https://example.com/license",
+      "attribution": "Original synthetic fixture.",
+      "part": "body",
+      "section_index": 1,
+      "chunk_ordinal": 0,
+      "paragraph_spans": [
+        {
+          "paragraph_index": 1,
+          "start": 0,
+          "end": 12
+        }
+      ]
+    },
+    {
+      "corpus_id": "veriscope-technical-notes-v1",
+      "chunk_id": "d",
+      "document_id": "paper",
+      "title": "Sensor Specs",
+      "section_heading": "Calibration",
+      "text": "Cloud sky rain",
+      "authors": [
+        "Synthetic Author"
+      ],
+      "source_id": "spec-01",
+      "source_url": "https://example.com/d",
+      "source_version": "1",
+      "license_id": "synthetic",
+      "license_url": "https://example.com/license",
+      "attribution": "Original synthetic fixture.",
+      "part": "body",
+      "section_index": 1,
+      "chunk_ordinal": 0,
+      "paragraph_spans": [
+        {
+          "paragraph_index": 1,
+          "start": 0,
+          "end": 14
+        }
+      ]
+    }
+  ],
+  "distances": {
+    "a": 1,
+    "b": 0,
+    "c": 0,
+    "d": 2
+  },
+  "rankings": {
+    "dense": [
+      {
+        "chunk_id": "b",
+        "score": 1,
+        "rank": 1,
+        "dense_rank": 1,
+        "bm25_rank": null
+      },
+      {
+        "chunk_id": "c",
+        "score": 1,
+        "rank": 2,
+        "dense_rank": 2,
+        "bm25_rank": null
+      },
+      {
+        "chunk_id": "a",
+        "score": 0,
+        "rank": 3,
+        "dense_rank": 3,
+        "bm25_rank": null
+      },
+      {
+        "chunk_id": "d",
+        "score": -1,
+        "rank": 4,
+        "dense_rank": 4,
+        "bm25_rank": null
+      }
+    ],
+    "bm25": [
+      {
+        "chunk_id": "c",
+        "score": 3.5952413686351936,
+        "rank": 1,
+        "dense_rank": null,
+        "bm25_rank": 1
+      },
+      {
+        "chunk_id": "a",
+        "score": 1.8054662124113228,
+        "rank": 2,
+        "dense_rank": null,
+        "bm25_rank": 2
+      },
+      {
+        "chunk_id": "b",
+        "score": 1.8054662124113228,
+        "rank": 3,
+        "dense_rank": null,
+        "bm25_rank": 3
+      }
+    ],
+    "hybrid": [
+      {
+        "chunk_id": "c",
+        "score": 0.03252247488101534,
+        "rank": 1,
+        "dense_rank": 2,
+        "bm25_rank": 1
+      },
+      {
+        "chunk_id": "b",
+        "score": 0.032266458495966696,
+        "rank": 2,
+        "dense_rank": 1,
+        "bm25_rank": 3
+      },
+      {
+        "chunk_id": "a",
+        "score": 0.03200204813108039,
+        "rank": 3,
+        "dense_rank": 3,
+        "bm25_rank": 2
+      },
+      {
+        "chunk_id": "d",
+        "score": 0.015625,
+        "rank": 4,
+        "dense_rank": 4,
+        "bm25_rank": null
+      }
+    ]
+  },
+  "budget": 205,
+  "evidence": "[{\"label\":\"S1\",\"title\":\"Sensor Specs\",\"section\":\"Calibration\",\"text\":\"STRASSE café_42\"},{\"label\":\"S2\",\"title\":\"Sensor Specs\",\"section\":\"Calibration\",\"text\":\"ꭰ ı ς Straße\"}]",
+  "raw": "{\"status\":\"answered\",\"claims\":[{\"text\":\" Example \\\"value\\\": one. \",\"citations\":[\"S2\",\"S1\",\"S2\"]}]}",
+  "answer": {
+    "status": "answered",
+    "answer": "Example \"value\": one. [S2] [S1]",
+    "citations": [
+      {
+        "label": "S2",
+        "chunk_id": "c"
+      },
+      {
+        "label": "S1",
+        "chunk_id": "b"
+      }
+    ]
+  }
+}

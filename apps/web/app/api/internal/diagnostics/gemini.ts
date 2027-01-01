@@ -1,7 +1,5 @@
-const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const EMBEDDING_MODEL = "gemini-embedding-2";
-const GENERATION_MODEL = "gemini-3.5-flash-lite";
-const DIMENSIONS = 768;
+import { DIMENSIONS, EMBEDDING_MODEL, GENERATION_MODEL, field, postGemini, readBoundedJson } from "../../gemini.ts";
+
 const EXPECTED_TEXT = "VERISCOPE_OK";
 const MAX_RESPONSE_BYTES = 64 * 1024;
 
@@ -18,12 +16,6 @@ const generationRequest = {
   }],
   generationConfig: { maxOutputTokens: 128 },
 };
-
-function field(value: unknown, key: string): unknown {
-  return value && typeof value === "object"
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
 
 function validEmbedding(payload: unknown): boolean {
   const embeddings = field(payload, "embeddings");
@@ -47,25 +39,6 @@ function validGeneration(payload: unknown): boolean {
   return text.trim() === EXPECTED_TEXT;
 }
 
-async function readBoundedJson(response: Response): Promise<unknown> {
-  if (!response.body) throw new SyntaxError("Missing response body");
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let bytes = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > MAX_RESPONSE_BYTES) throw new SyntaxError("Response body too large");
-      chunks.push(value);
-    }
-    return JSON.parse(Buffer.concat(chunks, bytes).toString("utf8"));
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 export async function checkGemini(
   apiKey: string,
   send: typeof fetch = fetch,
@@ -78,20 +51,13 @@ export async function checkGemini(
     const cleanup = new AbortController();
     const signal = AbortSignal.any([deadline, cleanup.signal]);
     try {
-      const response = await send(`${API_BASE}/${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify(body),
-        redirect: "error",
-        cache: "no-store",
-        signal,
-      });
+      const response = await postGemini(path, apiKey, body, signal, send);
       if (!response.ok) {
         const reason = response.status === 429 ? "quota"
           : [408, 504].includes(response.status) ? "timeout" : "upstream";
         return { status: "fail", reason, latencyMs: latency() } as const;
       }
-      if (!validate(await readBoundedJson(response))) {
+      if (!validate(await readBoundedJson(response, MAX_RESPONSE_BYTES, signal))) {
         return { status: "fail", reason: "invalid_response", latencyMs: latency() } as const;
       }
       return { status: "pass", latencyMs: latency() } as const;
