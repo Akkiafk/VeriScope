@@ -11,6 +11,7 @@ const origin = env.VERISCOPE_BROWSER_ORIGIN ?? "http://127.0.0.1:4327";
 const screenshotDir = env.VERISCOPE_SCREENSHOTS;
 const executablePath = env.VERISCOPE_CHROME;
 const example = "How does reciprocal rank fusion combine rankings?";
+const sourceRoot = "https://github.com/Akkiafk/VeriScope/blob/465be0e1461c4928648fb53cf5ec84c98341eecc/corpora/veriscope-technical-notes";
 const fixture = {
   status: "answered",
   answer: "Reciprocal rank fusion combines ranked lists by adding a contribution from each list in which a passage appears. [S1]\nHigher ranks contribute more, so passages found near the top by both methods tend to rise. [S1]",
@@ -23,12 +24,14 @@ const fixture = {
       section_heading: "How reciprocal ranks become a single order",
       text: "Reciprocal rank fusion combines ranked lists by giving each result a contribution based on its position in each list. A passage can receive a contribution from both dense and lexical retrieval.",
       attribution: "VeriScope original technical notes",
+      source_version: "1.0.0", source_url: `${sourceRoot}/hybrid-retrieval-rrf.md`,
     },
     {
       chunk_id: "mock-bm25", rank: 2, label: null, score: 0.016129,
       title: "BM25 and Lexical Retrieval", section_heading: "Exact identifiers and precision",
       text: "Lexical retrieval can locate passages containing rare identifiers and domain-specific terms.",
       attribution: "VeriScope original technical notes",
+      source_version: "1.0.0", source_url: `${sourceRoot}/bm25-lexical-retrieval.md`,
     },
   ],
   metrics: {
@@ -64,8 +67,16 @@ try {
     const question = page.getByRole("textbox", { name: "Question" });
     const alert = page.getByRole("main").getByRole("alert");
     const generate = page.getByRole("button", { name: "Generate answer" });
+    const confirmDeclarations = async () => {
+      await page.getByRole("checkbox", { name: /at least 18/ }).check();
+      await page.getByRole("checkbox", { name: /professional purpose/ }).check();
+      await page.getByRole("checkbox", { name: /permission to share/ }).check();
+    };
     await page.getByRole("link", { name: "Evaluation dashboard" }).waitFor();
     await page.getByText(/six original VeriScope technical notes/).waitFor();
+    await page.getByRole("link", { name: "Privacy and submission policy" }).click();
+    await page.getByText(/Human reviewers may process that content/).waitFor();
+    await page.getByRole("link", { name: "Back to the playground" }).click();
     await generate.click();
     await alert.filter({ hasText: "Enter a question." }).waitFor();
     assert.equal(await question.getAttribute("aria-invalid"), "true");
@@ -75,6 +86,11 @@ try {
     assert.equal(requests.length, 0);
     await page.getByRole("button", { name: example }).click();
     assert.equal(await question.inputValue(), example);
+    await generate.click();
+    await alert.filter({ hasText: "Confirm all three statements" }).waitFor();
+    assert.ok(await page.getByRole("checkbox", { name: /at least 18/ }).evaluate(element => element === document.activeElement));
+    assert.equal(requests.length, 0);
+    await confirmDeclarations();
     assert.ok(await page.getByRole("radio", { name: "Hybrid RRF" }).isChecked());
     await page.getByText("Dense", { exact: true }).click();
     assert.ok(await page.getByRole("radio", { name: "Dense" }).isChecked());
@@ -100,7 +116,10 @@ try {
 
     const citation = page.getByRole("link", { name: "View evidence S1" }).first();
     await citation.waitFor();
-    assert.deepEqual(requests, [{ strategy: "bm25", question: `${example}\nExplain in plain language.` }]);
+    assert.deepEqual(requests, [{
+      strategy: "bm25", question: `${example}\nExplain in plain language.`,
+      declarations: { adult: true, professional: true, mayShare: true },
+    }]);
     await page.getByText(/window\.fixtureExecuted/).waitFor();
     assert.equal(await page.evaluate(() => window.fixtureExecuted), undefined);
     assert.equal(await page.getByRole("link", { name: "View evidence S99" }).count(), 0);
@@ -118,11 +137,17 @@ try {
     await target.getByText("BM25 score", { exact: false }).waitFor();
     await target.getByText(fixture.passages[0].text).waitFor();
     assert.equal(await page.locator(".playground-evidence li").count(), 2);
+    for (const [index, passage] of fixture.passages.entries()) {
+      const card = page.locator(".playground-evidence li").nth(index);
+      await card.getByText(/VeriScope original technical notes · Version 1\.0\.0/).waitFor();
+      assert.equal(await card.getByRole("link", { name: "View source" }).getAttribute("href"), passage.source_url);
+    }
 
     // Screenshot the mock success separately from the error and safety fixture.
     await page.goto(`${origin}/playground`);
     respond = route => route.fulfill({ json: { ...fixture, retrieval_strategy: "hybrid" } });
     await page.getByRole("button", { name: example }).click();
+    await confirmDeclarations();
     await generate.click();
     await page.getByRole("heading", { name: "Retrieved evidence" }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -161,6 +186,9 @@ try {
       [route => route.fulfill({ status: 503, json: { status: "unavailable" } }), /Query serving is currently unavailable/],
       [route => route.fulfill({ status: 404, json: { status: "unavailable" } }), /Query serving is currently unavailable/],
       [route => route.fulfill({ status: 503, json: { status: "provider_unavailable" } }), /provider is temporarily unavailable/],
+      [route => route.fulfill({ status: 403, json: { status: "region_unavailable" } }), /Live questions are available only when your IP address is associated with India\./],
+      [route => route.fulfill({ status: 403, json: { status: "eligibility_required" } }), /Confirm your age/],
+      [route => route.fulfill({ status: 400, json: { status: "restricted_content" } }), /Remove personal, sensitive/],
       [route => route.fulfill({ status: 504, json: { status: "timeout" } }), /request timed out/],
       [route => route.fulfill({ status: 200, json: { answer: "Malformed" } }), /invalid response/],
       [route => route.abort("failed"), /Could not reach VeriScope/],

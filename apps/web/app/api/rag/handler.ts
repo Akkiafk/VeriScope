@@ -2,6 +2,7 @@ import { BodyLimitError, field, readBoundedJson } from "../gemini.ts";
 import { poolerConfig } from "../supabase.ts";
 import { openRagDatabase } from "./database.ts";
 import { ProviderError, gemini } from "./gemini.ts";
+import { hasPublicDeclarations, hasRestrictedContent } from "./public-submission.ts";
 import { queryRag } from "./query.ts";
 import { STRATEGIES, type Strategy } from "./retrieval.ts";
 
@@ -13,6 +14,7 @@ const REQUEST_TIMEOUT_MS = 24_000;
 const BODY_TIMEOUT_MS = 2_000;
 const DB_CLIENT_TIMEOUT_MS = 2_000;
 const RAG_LOGIN = "veriscope_rag_api.";
+const PRODUCTION_HOST = "veriscope-ochre.vercel.app";
 
 function reply(status: number, body: string) {
   return new Response(body, { status, headers: {
@@ -28,10 +30,11 @@ function errorReply(status: number, code: string) {
   return reply(status, JSON.stringify({ status: code }));
 }
 
-function parseQuery(value: unknown) {
+function parseQuery(value: unknown, production: boolean) {
   const rawQuestion = field(value, "question");
   const strategy = field(value, "strategy");
-  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 2
+  if (!value || typeof value !== "object" || Array.isArray(value)
+      || Object.keys(value).length !== (production && Object.hasOwn(value, "declarations") ? 3 : 2)
       || typeof rawQuestion !== "string" || typeof strategy !== "string"
       || !STRATEGIES.includes(strategy as Strategy)
       || /[\p{Cc}\p{Cs}]/u.test(rawQuestion.replace(/[\t\n\r]/g, ""))) {
@@ -49,15 +52,20 @@ export async function handleRag(
   env: Readonly<Record<string, string | undefined>> = process.env,
   services = { openDatabase: openRagDatabase, send: fetch },
 ) {
-  const preview = env.VERCEL_URL;
-  if (env.RAG_ENABLED !== "true" || env.VERCEL !== "1" || env.VERCEL_ENV !== "preview"
-      || !preview || !/^[a-z0-9-]+\.vercel\.app$/.test(preview)) {
+  const production = env.VERCEL_ENV === "production";
+  const host = production ? PRODUCTION_HOST : env.VERCEL_URL;
+  const enabled = production ? env.RAG_PUBLIC_ENABLED === "true"
+    : env.VERCEL_ENV === "preview" && env.RAG_ENABLED === "true";
+  if (env.VERCEL !== "1" || !enabled || !host || !/^[a-z0-9-]+\.vercel\.app$/.test(host)) {
     return errorReply(404, "unavailable");
   }
-  const origin = `https://${preview}`;
   // Vercel supplies the accessed domain in Host. Next can reconstruct request.url with an internal authority.
-  if (request.headers.get("host") !== preview || request.headers.get("origin") !== origin) {
+  if (request.headers.get("host") !== host || request.headers.get("origin") !== `https://${host}`) {
     return errorReply(403, "forbidden");
+  }
+  // Trust only Vercel's IP country signal on the canonical Production deployment.
+  if (production && request.headers.get("x-vercel-ip-country") !== "IN") {
+    return errorReply(403, "region_unavailable");
   }
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   const encoding = request.headers.get("content-encoding");
@@ -72,14 +80,19 @@ export async function handleRag(
 
   const deadline = AbortSignal.any([request.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
   const bodyDeadline = AbortSignal.any([deadline, AbortSignal.timeout(BODY_TIMEOUT_MS)]);
-  let query;
+  let payload: unknown;
   try {
-    query = parseQuery(await readBoundedJson(request, MAX_BODY_BYTES, bodyDeadline));
+    payload = await readBoundedJson(request, MAX_BODY_BYTES, bodyDeadline);
   } catch (error) {
     if (bodyDeadline.aborted) return errorReply(408, "timeout");
     return error instanceof BodyLimitError ? errorReply(413, "payload_too_large") : errorReply(400, "invalid_request");
   }
+  const query = parseQuery(payload, production);
   if (!query) return errorReply(400, "invalid_request");
+  if (production) {
+    if (!hasPublicDeclarations(field(payload, "declarations"))) return errorReply(403, "eligibility_required");
+    if (hasRestrictedContent(query.question)) return errorReply(400, "restricted_content");
+  }
 
   const apiKey = env.GEMINI_API_KEY;
   const databaseUrl = env.SUPABASE_RAG_DB_URL;

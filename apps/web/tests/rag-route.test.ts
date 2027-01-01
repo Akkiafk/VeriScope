@@ -11,6 +11,10 @@ const host = "veriscope-fixture.vercel.app";
 const origin = `https://${host}`;
 const question = "How does cosine similarity rank passages?";
 const input = JSON.stringify({ question, strategy: "hybrid" });
+const productionHost = "veriscope-ochre.vercel.app";
+const productionOrigin = `https://${productionHost}`;
+const declarations = { adult: true, professional: true, mayShare: true };
+const publicInput = { question, strategy: "hybrid", declarations };
 const vector = [1, ...Array<number>(767).fill(0)];
 const env = {
   VERCEL: "1", VERCEL_ENV: "preview", VERCEL_URL: host, RAG_ENABLED: "true",
@@ -22,6 +26,7 @@ const env = {
       && Date.now() < Date.parse(certificate.validTo);
   })!,
 };
+const productionEnv = { ...env, VERCEL_ENV: "production", RAG_PUBLIC_ENABLED: "true", RAG_ENABLED: "false" };
 
 const row: SearchRow = {
   passage: {
@@ -47,6 +52,10 @@ function post(body: BodyInit = input, options: { url?: string; headers?: Record<
     body,
     ...((body instanceof ReadableStream) ? { duplex: "half" } : {}),
   });
+}
+
+function publicPost(body: object = publicInput, headers?: Record<string, string>, url = `${productionOrigin}/api/rag`) {
+  return post(JSON.stringify(body), { url, headers: { Origin: productionOrigin, "X-Vercel-IP-Country": "IN", ...headers } });
 }
 
 function completion(payload: unknown = supported) {
@@ -109,6 +118,92 @@ test("production and disabled Preview are shut before contacting services", asyn
   }
   await assertStatus(await POST(new Request("http://localhost/api/rag", { method: "POST" })), 404, "unavailable");
   assert.deepEqual(events, []);
+});
+
+test("public serving requires an explicit Production flag and a Vercel Production environment", async () => {
+  const { events, services } = fixtures();
+  for (const changes of [
+    { RAG_PUBLIC_ENABLED: undefined, RAG_ENABLED: "true" }, { RAG_PUBLIC_ENABLED: "false" },
+    { RAG_PUBLIC_ENABLED: "TRUE" }, { VERCEL_ENV: undefined }, { VERCEL_ENV: "development" },
+    { VERCEL_ENV: "preview" }, { VERCEL: undefined },
+  ]) {
+    await assertStatus(await handleRag(publicPost(), { ...productionEnv, ...changes }, services), 404, "unavailable");
+  }
+  assert.deepEqual(events, []);
+});
+
+test("public serving rejects aliases and origins other than the canonical HTTPS origin", async () => {
+  const { events, services } = fixtures();
+  for (const request of [
+    publicPost(publicInput, { "X-Forwarded-Host": productionHost }, `${origin}/api/rag`),
+    publicPost(publicInput, { Origin: "http://veriscope-ochre.vercel.app" }),
+    publicPost(publicInput, { Origin: origin }),
+    publicPost(publicInput, { Origin: "null" }),
+  ]) {
+    await assertStatus(await handleRag(request, productionEnv, services), 403, "forbidden");
+  }
+  assert.deepEqual(events, []);
+});
+
+test("public serving fails closed outside India or without a usable Vercel country signal", async () => {
+  const { events, services } = fixtures();
+  for (const country of [null, "", "XX", "GB", "US", "IN, US"]) {
+    const request = publicPost();
+    if (country === null) request.headers.delete("x-vercel-ip-country");
+    else request.headers.set("x-vercel-ip-country", country);
+    request.headers.set("x-country", "IN");
+    await assertStatus(await handleRag(request, productionEnv, services), 403, "region_unavailable");
+  }
+  assert.deepEqual(events, []);
+});
+
+test("public serving requires all three affirmative declarations before connecting", async () => {
+  const { events, services } = fixtures();
+  for (const value of [undefined, null, [], { ...declarations, adult: false },
+    { ...declarations, professional: undefined }, { ...declarations, mayShare: "true" },
+    { ...declarations, extra: true }]) {
+    await assertStatus(await handleRag(publicPost({ ...publicInput, declarations: value }), productionEnv, services),
+      403, "eligibility_required");
+  }
+  assert.deepEqual(events, []);
+});
+
+test("public submissions screen obvious private information before either provider stage", async () => {
+  const { events, services } = fixtures();
+  for (const question of [
+    "My name is Test Visitor. How does RRF work?",
+    "Could you use visitor＠example.test for the example?",
+    "My number is +91 98765 43210",
+    "Compare against 1234 5678 9012",
+    "password: example-value",
+    "Confidential: draft acquisition memo",
+  ]) {
+    await assertStatus(await handleRag(publicPost({ ...publicInput, question }), productionEnv, services),
+      400, "restricted_content");
+  }
+  assert.deepEqual(events, []);
+});
+
+test("an eligible public request uses the same DB admission and returns both source fields", async () => {
+  for (const strategy of STRATEGIES) {
+    const { events, services } = fixtures();
+    const response = await handleRag(publicPost({ ...publicInput, strategy }), productionEnv, services);
+    assert.equal(response.status, 200);
+    const { passages } = await response.json();
+    assert.equal(passages[0].source_version, row.passage.source_version);
+    assert.equal(passages[0].source_url, row.passage.source_url);
+    assert.deepEqual(events.slice(0, 2), ["connect", "admit"]);
+    assert.equal(events.includes("embed"), strategy !== "bm25");
+    assert.equal(events.includes("generate"), true);
+  }
+});
+
+test("Preview keeps its original request contract", async () => {
+  const { events, services } = fixtures({ admission: "unavailable" });
+  await assertStatus(await handleRag(post(JSON.stringify(publicInput)), env, services), 400, "invalid_request");
+  assert.deepEqual(events, []);
+  await assertStatus(await handleRag(post(), env, services), 503, "unavailable");
+  assert.deepEqual(events, ["connect", "admit", "close"]);
 });
 
 test("rejects foreign origins, aliases, query strings and unsupported media", async () => {
@@ -205,11 +300,12 @@ test("quota and the database kill switch prevent any provider call", async () =>
   }
 });
 
-test("rechecks the kill switch before generation and before returning passages", async () => {
-  for (const blockedCheck of [2, 3]) {
+test("public serving rechecks the kill switch before embedding, generation and returning passages", async () => {
+  for (const blockedCheck of [1, 2, 3]) {
     let checks = 0;
     const { events, services } = fixtures({ database: { ready: async () => ++checks !== blockedCheck } });
-    await assertStatus(await handleRag(post(), env, services), 503, "unavailable");
+    await assertStatus(await handleRag(publicPost(), productionEnv, services), 503, "unavailable");
+    assert.equal(events.includes("embed"), blockedCheck !== 1);
     assert.equal(events.includes("generate"), blockedCheck === 3);
     assert.equal(events.at(-1), "close");
   }

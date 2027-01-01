@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Strategy } from "../api/rag/retrieval.ts";
 import { MAX_QUESTION_CHARS, questionProblem, requestAnswer, type Result } from "./rag-client";
@@ -90,7 +91,10 @@ function Results({ result }: { result: Result }) {
                 <h3>{passage.title}</h3>
                 {passage.section_heading && <p className="playground-section-name">{passage.section_heading}</p>}
                 <blockquote>{passage.text}</blockquote>
-                {passage.attribution && <p className="playground-attribution">{passage.attribution}</p>}
+                <p className="playground-attribution">
+                  {passage.attribution} · Version {passage.source_version} ·{" "}
+                  <a href={passage.source_url}>View source</a>
+                </p>
               </li>
             ))}
           </ol>
@@ -105,10 +109,11 @@ type Submission =
   | { state: "success"; result: Result }
   | { state: "error"; message: string };
 
-export function Playground() {
+export function Playground({ publicMode }: { publicMode: boolean }) {
   const [question, setQuestion] = useState("");
   const [strategy, setStrategy] = useState<Strategy>("hybrid");
   const [validation, setValidation] = useState<string | null>(null);
+  const [declarationError, setDeclarationError] = useState(false);
   const [submission, setSubmission] = useState<Submission>({ state: "idle" });
   const questionInput = useRef<HTMLTextAreaElement>(null);
   const inFlight = useRef(false);
@@ -122,17 +127,29 @@ export function Playground() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current) return;
-    const problem = questionProblem(question, strategy);
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const declarations = publicMode ? {
+      adult: fields.has("adult"),
+      professional: fields.has("professional"),
+      mayShare: fields.has("mayShare"),
+    } : undefined;
+    const problem = questionProblem(question, strategy, declarations);
     setValidation(problem);
     if (problem) {
       questionInput.current?.focus();
+      return;
+    }
+    if (declarations && (!declarations.adult || !declarations.professional || !declarations.mayShare)) {
+      setDeclarationError(true);
+      form.querySelector<HTMLInputElement>('.playground-declarations input:not(:checked)')?.focus();
       return;
     }
 
     inFlight.current = true;
     setSubmission({ state: "loading" });
     try {
-      const response = await requestAnswer(question, strategy);
+      const response = await requestAnswer(question, strategy, declarations);
       setSubmission("result" in response
         ? { state: "success", result: response.result }
         : { state: "error", message: response.error });
@@ -175,6 +192,19 @@ export function Playground() {
           </div>
           <p className="playground-help" id="strategy-help">{strategies[strategy].description}</p>
         </fieldset>
+        {publicMode && <fieldset className="playground-declarations" disabled={loading}
+          aria-describedby={declarationError ? "submission-policy declaration-error" : "submission-policy"}
+          onChange={() => setDeclarationError(false)}>
+          <legend className="playground-label">Before you submit</legend>
+          <p id="submission-policy">
+            Public queries are limited to India. Google Gemini receives your question and relevant excerpts.
+            Omit personal, sensitive, and confidential information. <Link href="/privacy">Privacy and submission policy</Link>
+          </p>
+          <label><input type="checkbox" name="adult" required /> I am at least 18 years old.</label>
+          <label><input type="checkbox" name="professional" required /> I am using this demo for a professional purpose.</label>
+          <label><input type="checkbox" name="mayShare" required /> I have permission to share this question for the processing described.</label>
+          {declarationError && <p id="declaration-error" role="alert">Confirm all three statements to submit a question.</p>}
+        </fieldset>}
         <button className="button button-primary playground-submit" type="submit" disabled={loading}>
           {loading ? "Generating…" : "Generate answer"}
         </button>
