@@ -225,15 +225,19 @@ async def embed_corpus(connection, corpus: Corpus, models, budget: RequestBudget
                 counts.valid += 1
                 continue
             vector = await embed(models, prompt, budget)
-            cursor.execute("""
-                UPDATE veriscope.chunks
-                SET embedding = %s::extensions.vector, embedding_model = %s,
-                    embedding_config = %s, embedded_content_sha256 = content_sha256
-                WHERE corpus_id = %s AND chunk_id = %s
-                """, (json.dumps(vector), MODEL, Jsonb(DOCUMENT_CONFIG), corpus_id, chunk[1]))
-            if cursor.rowcount != 1:
-                raise EmbeddingError("Expected to update one verified chunk.")
+            store_embedding(cursor, corpus_id, chunk[1], vector)
         counts.stored += 1
+
+
+def store_embedding(cursor, corpus_id: str, chunk_id: str, vector: list[float]) -> None:
+    cursor.execute("""
+        UPDATE veriscope.chunks
+        SET embedding = %s::extensions.vector, embedding_model = %s,
+            embedding_config = %s, embedded_content_sha256 = content_sha256
+        WHERE corpus_id = %s AND chunk_id = %s
+        """, (json.dumps(vector), MODEL, Jsonb(DOCUMENT_CONFIG), corpus_id, chunk_id))
+    if cursor.rowcount != 1:
+        raise EmbeddingError("Expected to update one verified chunk.")
 
 
 def lock_input(cursor, corpus: Corpus, document: tuple, chunk: tuple) -> None:

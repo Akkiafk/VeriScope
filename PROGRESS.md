@@ -360,3 +360,20 @@ The ignored audit report is 8,495 bytes and the ignored review manifest with the
 - The cause of the earlier SQL Editor temporary-table error, SQLSTATE `42P01` (undefined table), remains unresolved.
 - Sustained provider quotas, cross-instance load, database pool capacity, and public abuse controls remain open before serving public RAG traffic.
 - The owner can authorize a focused rights review of the NASA collection or continue QASPER clearance. Verify authority for public excerpts, worldwide Gemini processing, Supabase storage, and the launch region before building a production corpus and measuring its embedding budget.
+
+## Checkpoint 2.4 — Dense, BM25, and hybrid retrieval
+
+- The Phase 3 implementation request completes the offline retrieval checkpoint. Starting HEAD, cached origin and live GitHub main matched at `744c776`. Dense, BM25 and hybrid RRF share one Python interface and JSON CLI. Exact cosine uses the current model, configuration and passage hash. All three strategies use the same eligible corpus snapshot. Passage results include source and paragraph provenance, attribution, and hybrid component ranks. [Commands](README.md#offline-retrieval) · [ADR-014](DECISIONS.md#adr-014--offline-retrieval-strategies)
+- All 218 Python tests passed with PostgreSQL 17.12 and pgvector 0.8.2 on a private disposable Unix socket. The suite covers exact cosine ties, cross-corpus IDs, missing and incompatible vectors, independent BM25 and RRF examples, citation preservation, and a sanitized Gemini failure. Python dependency integrity and the offline requirements dry run passed. All 57 web tests, npm dependency integrity, lint, typecheck, webpack build and Git whitespace checks passed. The web test runner emitted the existing Node module-type warning.
+- The owner-authorized `pipeline.retrieval_verify` run authenticated to Supabase via the session pooler with `verify-full` and the dashboard CA. The run used `gemini-embedding-2` at 768 dimensions, top-k 3, candidate depth 4, `rrf_k=60`, `k1=1.5`, and `b=0.75`. Six document requests and four query requests used 10 inputs and 10 requests with zero retries under the cap of 20 each. Supabase returned zero fixture rows from the production view. A separate transaction confirmed rollback of the test's one corpus, six documents, and six chunks.
+
+| Synthetic query | Strategy | Ranked passages (score) | Embedding ms | DB ms | BM25 ms | RRF ms | Retrieval ms |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| house warmth | Dense | insulation (0.722775), council (0.625625), irrigation (0.596167) | 760.974 | 74.284 | — | — | 835.316 |
+| house warmth | BM25 | council (1.525836) | — | 30.127 | 0.194 | — | 30.346 |
+| house warmth | Hybrid | council (0.032522), insulation (0.016393), irrigation (0.015873) | 662.520 | 137.737 | 0.253 | 0.042 | 800.602 |
+| ZEPHYR-47 settling period | Dense | sensor (0.827633), optics (0.615593), textiles (0.584377) | 466.644 | 56.188 | — | — | 522.888 |
+| ZEPHYR-47 settling period | BM25 | sensor (6.103344) | — | 27.821 | 0.212 | — | 28.065 |
+| ZEPHYR-47 settling period | Hybrid | sensor (0.032787), optics (0.016129), textiles (0.015873) | 1001.893 | 71.079 | 0.258 | 0.046 | 1073.332 |
+
+Hybrid component ranks (dense, BM25) were (2, 1), (1, —), and (3, —) for the first query and (1, 1), (2, —), and (3, —) for the second. Document embedding requests took 1318, 494, 510, 609, 701, and 715 ms. These are synthetic smoke measurements. Research benchmark metrics, corpus-scale lexical performance, public role provisioning and production corpus clearance remain open. The next checkpoint is reproducible retrieval evaluation once an eligible corpus and split are available. No held-out data informed the provisional parameters.

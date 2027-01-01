@@ -111,3 +111,27 @@ The owner-only live verifier creates a fresh three-passage synthetic corpus, com
 ```sh
 .venv/bin/python -m pipeline.corpus_embed --project-ref "$VERISCOPE_PROJECT_REF" verify
 ```
+
+## Offline retrieval
+
+Use the existing owner session-pooler configuration and dashboard CA. Choose an explicit corpus ID. The production path reads the private `veriscope.production_chunks` view. For a stored and embedded built-in fixture, use its `fixture-` corpus ID with `--synthetic-fixture` in an owner-authorized test.
+
+```sh
+.venv/bin/python -m pipeline.corpus_retrieve hybrid --project-ref "$project_ref" \
+  --corpus-id fixture-example --synthetic-fixture --query "orthogonal direction" \
+  --top-k 3 --candidate-depth 10 --rrf-k 60 --k1 1.5 --b 0.75
+```
+
+Select `dense`, `bm25`, or `hybrid`. Default top-k is 10 and default hybrid candidate depth is 50 per component. All strategies use the same corpus-scoped set of passages with current, compatible embeddings. BM25 scores passage text using Unicode NFKC normalization, case folding, and alphanumeric tokens. Each distinct query term contributes once. Dense and hybrid use the existing Gemini query template. BM25 uses zero Gemini requests.
+
+The JSON response includes ranked passages, cosine similarity, BM25 or RRF scores as applicable, citation metadata, and one-based hybrid component ranks. Latencies in milliseconds cover query embedding (including retries and backoff), database search and row fetching, BM25 index construction and scoring, and RRF. Retrieval subtotal excludes DB connection, session setup, fixture identity checks, and CLI startup. A null stage means it did not run. Dense and hybrid propagate embedding failures to the caller.
+
+The Python entry point is `pipeline.corpus_retrieve.retrieve`. Pass an idle Psycopg connection and, for dense or hybrid, the Gemini async models object and a `RequestBudget`. Retrieval uses a read-only repeatable-read transaction.
+
+The owner-only live verifier uses six original passages, two fixed queries and a single rollback transaction. Run only with the configured project and explicit authorization. It shares a cap of 20 Gemini requests and inputs including retries.
+
+```sh
+.venv/bin/python -m pipeline.retrieval_verify --project-ref "$project_ref"
+```
+
+For the SQL-backed automated cases, apply the existing storage migration to a disposable local pgvector database. Point `VERISCOPE_TEST_PG_SOCKET` and `VERISCOPE_TEST_PG_PORT` at its private Unix socket and run `.venv/bin/python -m pytest -q pipeline/tests`. The pytest suite makes zero Gemini calls.
