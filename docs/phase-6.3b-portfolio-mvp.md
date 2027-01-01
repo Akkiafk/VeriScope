@@ -48,4 +48,40 @@ Total **8.5–16 focused hours**, about **one to two focused days** with service
 
 Keep the published synthetic results and Python evaluation pipeline. Once external research material is independently authorized, collect 16 research questions, eight development and eight held out, with six answerable and two plausible unanswerable in each split. Have one person draft questions and exact page/paragraph evidence references and another review the answers and ambiguity. Freeze corpus version and settings after development. Keep held-out references, evidence labels and questions out of tuning and index inputs. At evaluation time, pass only the question as the normal retrieval query. Report common-cohort Recall@5 and MRR@5, answer support, citation validity and abstention coverage separately, with denominators and failures. Treat this as a small research evaluation and keep it separate from the portfolio note smoke checks and the synthetic dashboard.
 
-**Recommended next implementation checkpoint** is B1 with an offline dry run and explicit review of the original notes. It can establish the launch corpus without consuming external quota or waiting on the ACL submissions issue.
+## Phase 6.3C protected Preview
+
+The six original notes are already loaded and indexed. The API runs only on the generated Vercel Preview hostname with same-origin JSON requests. It returns at most five passages from `veriscope-technical-notes-v1`. A verified citation contains the passage's label and chunk ID. The matching passage includes text, section, source link, version and attribution. `generation_ms: null` indicates a local abstention with zero generation calls. The API uses a rolling global budget of three admitted queries per minute and 20 per 24 hours.
+
+1. Authorize the serving migration and a bounded owner smoke run. Confirm the Gemini key project, both model entitlements, quota headroom, and eligibility for the adult professional operator and execution region. Use non-sensitive questions. [Gemini terms](https://aistudio.google.com/docs/terms) · [Available regions](https://aistudio.google.com/docs/available-regions) · [Rate limits](https://aistudio.google.com/docs/rate-limits)
+2. In the intended Supabase project's TLS-verified owner `psql` session, apply `supabase/migrations/20270101000001_rag_serving.sql` in a single transaction. From the repository root, use `\set ON_ERROR_STOP on`, `BEGIN;`, `\i supabase/migrations/20270101000001_rag_serving.sql`, and `COMMIT;`. Run `\password veriscope_rag_api` at the prompt, then `ALTER ROLE veriscope_rag_api LOGIN;`. Keep the control row disabled until Preview access is verified. [Supabase connection modes and custom roles](https://supabase.com/docs/guides/database/connecting-to-postgres)
+3. Enable Vercel Authentication with Standard Protection and system environment variables. Scope `RAG_ENABLED=true`, `GEMINI_API_KEY`, `SUPABASE_RAG_CA_PEM` (the project CA PEM), and `SUPABASE_RAG_DB_URL` to this Preview branch. Use the shared transaction-pooler URL on port 6543 with username `veriscope_rag_api.<project-ref>`, a URL-encoded password, and a database path such as `/postgres`. Keep the URL query and fragment empty. If the project has its included WAF rate-limit rule available, publish a fixed-window IP rule of four requests per 60 seconds for `POST /api/rag` with the 429 action. [Vercel Deployment Protection](https://vercel.com/docs/deployment-protection) · [System environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) · [WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
+4. Push the verified commits to the selected Preview branch with `git push origin HEAD:refs/heads/phase-6.3c-preview` if using that branch name. Open the generated URL from the deployment detail page. First verify that a signed-out browser is blocked and that the authenticated route returns `503` with the database switch off. Check that the production route and Preview aliases deny a query. Then enable the switch as the database owner for the approved smoke window.
+
+```sql
+UPDATE veriscope_rag.control SET enabled = true WHERE singleton;
+```
+
+In the authenticated Preview browser console, run this helper one strategy at a time.
+
+```js
+async function ask(strategy, question = "How does reciprocal rank fusion combine rankings?") {
+  const response = await fetch("/api/rag", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, strategy }),
+  });
+  return { status: response.status, result: await response.json() };
+}
+
+await ask("dense");
+await ask("bm25");
+await ask("hybrid");
+```
+
+Inspect cited claims against their matching passage text and record stage times. When three admissions begin within a minute, a fourth request should receive `429`. After the minute window, ask a plausible out-of-corpus question such as “What exact top-k does the OpenAI API use for file search?” and verify abstention. Close the smoke window by disabling the switch and confirming `503` on the protected route.
+
+```sql
+UPDATE veriscope_rag.control SET enabled = false WHERE singleton;
+```
+
+Public inference requires separate owner approval and a provider-eligible audience, region and submission policy. Phase 6.3C's route is Preview-only.

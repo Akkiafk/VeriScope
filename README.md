@@ -15,6 +15,8 @@ The home page links to the evaluation dashboard and the playground availability 
 
 The target is a public, account-free playground with Dense, BM25 and Hybrid RRF retrieval, live Gemini answers and abstention, linked evidence, and retrieval and generation timings. The first corpus is the original VeriScope technical notes. The owner has approved the reviewed versions for three scoped uses. The approved corpus is stored and indexed in Supabase. Public inference remains gated. Five ACL editions are approved for local passage review only. The dashboard displays the existing synthetic evaluation results. [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL corpus rights review](docs/phase-6.3a-corpus-rights.md)
 
+Phase 6.3C adds `POST /api/rag` for a protected owner Preview. Send JSON with `question` and a `strategy` of `dense`, `bm25`, or `hybrid`. The response includes the ranked source passages, citation labels and chunk IDs, separate stage times, and token counts when reported. Both deployment and database gates start disabled. [Protected Preview runbook](docs/phase-6.3b-portfolio-mvp.md#phase-63c-protected-preview)
+
 ## Original technical notes dry run
 
 The proposed launch corpus contains six original VeriScope technical notes. The [source manifest](corpora/veriscope-technical-notes/source-manifest.json) binds each document ID and version to the original Markdown and normalized source hashes. The source manifest preserves the original review input. The [separate owner authorization](corpora/veriscope-technical-notes/owner-authorization.json) records the approved uses for those exact versions. This corpus contains no evaluation questions or gold evidence labels.
