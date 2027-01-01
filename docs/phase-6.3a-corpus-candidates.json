@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "manifest_type": "research_candidate_review",
+  "dataset_version": "acl-research-candidates-v1",
+  "reviewed_on": "2027-01-01",
+  "rights_review": "phase-6.3a-corpus-rights.md",
+  "provider_terms": {
+    "supabase": "https://supabase.com/terms",
+    "gemini_unpaid": "https://aistudio.google.com/docs/terms#unpaid-services",
+    "google_api_content_submission": "https://developers.google.com/terms#b_submission_of_content"
+  },
+  "papers": [
+    {
+      "paper_id": "2024.naacl-long.463",
+      "title": "REPLUG: Retrieval-Augmented Black-Box Language Models",
+      "authors": [
+        "Weijia Shi",
+        "Sewon Min",
+        "Michihiro Yasunaga",
+        "Minjoon Seo",
+        "Richard James",
+        "Mike Lewis",
+        "Luke Zettlemoyer",
+        "Wen-tau Yih"
+      ],
+      "publication_date": "2024-06",
+      "publication_date_precision": "month",
+      "doi": "10.18653/v1/2024.naacl-long.463",
+      "publisher": "Association for Computational Linguistics",
+      "source_version": "ACL publisher proceedings edition, NAACL 2024, Volume 1: Long Papers, pp. 8371–8384, Anthology 2024.naacl-long.463",
+      "source_url": "https://aclanthology.org/2024.naacl-long.463/",
+      "full_text_url": "https://aclanthology.org/2024.naacl-long.463.pdf",
+      "full_text_sha256": null,
+      "source_sha256": null,
+      "topics": [
+        "RAG",
+        "large language models"
+      ],
+      "license_id": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "license_evidence": {
+        "publisher_policy_url": "https://aclanthology.org/faq/copyright/",
+        "publisher_record_url": "https://aclanthology.org/2024.naacl-long.463/",
+        "publisher_copyright_notice_url": "https://aclanthology.org/2024.naacl-long.463.pdf#page=1",
+        "basis": "The Anthology record identifies ACL as publisher and the proceedings PDF carries the 2024 ACL copyright notice. ACL explicitly licenses its materials published from 2016 onward under CC BY 4.0."
+      },
+      "source_match_evidence": "The publisher record links to this proceedings PDF. The edition and pages match its copyright notice. The PDF bytes and selected passages require checksums before approval.",
+      "third_party_review": "Publisher policy excludes third-party material. Exclude examples or quoted text from The Pile, any other external datasets, and supplemental material. A page-by-page clearance of retained prose is pending.",
+      "provider_rights_evidence": "See the shared provider terms and companion rights review. No independent permission for the Google API content license has been established.",
+      "status": "unresolved",
+      "reason": "Pending source-byte pinning, passage review, provider rights determination and explicit owner approval.",
+      "approved_uses": {
+        "public_excerpts": false,
+        "gemini_processing": false,
+        "supabase_storage": false
+      },
+      "attribution": "Weijia Shi, Sewon Min, Michihiro Yasunaga, Minjoon Seo, Richard James, Mike Lewis, Luke Zettlemoyer, Wen-tau Yih (2024). REPLUG: Retrieval-Augmented Black-Box Language Models. NAACL 2024, Volume 1: Long Papers, pp. 8371–8384. © 2024 Association for Computational Linguistics. https://aclanthology.org/2024.naacl-long.463/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Indicate excerpting, normalization and other changes at display."
+    },
+    {
+      "paper_id": "2024.naacl-long.20",
+      "title": "ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems",
+      "authors": [
+        "Jon Saad-Falcon",
+        "Omar Khattab",
+        "Christopher Potts",
+        "Matei Zaharia"
+      ],
+      "publication_date": "2024-06",
+      "publication_date_precision": "month",
+      "doi": "10.18653/v1/2024.naacl-long.20",
+      "publisher": "Association for Computational Linguistics",
+      "source_version": "ACL publisher proceedings edition, NAACL 2024, Volume 1: Long Papers, pp. 338–354, Anthology 2024.naacl-long.20",
+      "source_url": "https://aclanthology.org/2024.naacl-long.20/",
+      "full_text_url": "https://aclanthology.org/2024.naacl-long.20.pdf",
+      "full_text_sha256": null,
+      "source_sha256": null,
+      "topics": [
+        "RAG",
+        "AI evaluation"
+      ],
+      "license_id": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "license_evidence": {
+        "publisher_policy_url": "https://aclanthology.org/faq/copyright/",
+        "publisher_record_url": "https://aclanthology.org/2024.naacl-long.20/",
+        "publisher_copyright_notice_url": "https://aclanthology.org/2024.naacl-long.20.pdf#page=1",
+        "basis": "The Anthology record identifies ACL as publisher and the proceedings PDF carries the 2024 ACL copyright notice. ACL explicitly licenses its materials published from 2016 onward under CC BY 4.0."
+      },
+      "source_match_evidence": "The publisher record links to this proceedings PDF. The edition and pages match its copyright notice. The PDF bytes and selected passages require checksums before approval.",
+      "third_party_review": "Publisher policy excludes third-party material. Exclude borrowed examples or annotations from KILT, SuperGLUE or AIS, judge prompt templates, and supplemental datasets. A page-by-page clearance of retained prose is pending.",
+      "provider_rights_evidence": "See the shared provider terms and companion rights review. No independent permission for the Google API content license has been established.",
+      "status": "unresolved",
+      "reason": "Pending source-byte pinning, passage review, provider rights determination and explicit owner approval.",
+      "approved_uses": {
+        "public_excerpts": false,
+        "gemini_processing": false,
+        "supabase_storage": false
+      },
+      "attribution": "Jon Saad-Falcon, Omar Khattab, Christopher Potts, Matei Zaharia (2024). ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems. NAACL 2024, Volume 1: Long Papers, pp. 338–354. © 2024 Association for Computational Linguistics. https://aclanthology.org/2024.naacl-long.20/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Indicate excerpting, normalization and other changes at display."
+    },
+    {
+      "paper_id": "2024.naacl-long.35",
+      "title": "ALoRA: Allocating Low-Rank Adaptation for Fine-tuning Large Language Models",
+      "authors": [
+        "Zequan Liu",
+        "Jiawen Lyn",
+        "Wei Zhu",
+        "Xing Tian",
+        "Yvette Graham"
+      ],
+      "publication_date": "2024-06",
+      "publication_date_precision": "month",
+      "doi": "10.18653/v1/2024.naacl-long.35",
+      "publisher": "Association for Computational Linguistics",
+      "source_version": "ACL publisher proceedings edition, NAACL 2024, Volume 1: Long Papers, pp. 622–641, Anthology 2024.naacl-long.35",
+      "source_url": "https://aclanthology.org/2024.naacl-long.35/",
+      "full_text_url": "https://aclanthology.org/2024.naacl-long.35.pdf",
+      "full_text_sha256": null,
+      "source_sha256": null,
+      "topics": [
+        "large language models",
+        "NLP",
+        "fine-tuning"
+      ],
+      "license_id": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "license_evidence": {
+        "publisher_policy_url": "https://aclanthology.org/faq/copyright/",
+        "publisher_record_url": "https://aclanthology.org/2024.naacl-long.35/",
+        "publisher_copyright_notice_url": "https://aclanthology.org/2024.naacl-long.35.pdf#page=1",
+        "basis": "The Anthology record identifies ACL as publisher and the proceedings PDF carries the 2024 ACL copyright notice. ACL explicitly licenses its materials published from 2016 onward under CC BY 4.0."
+      },
+      "source_match_evidence": "The publisher record links to this proceedings PDF. The edition and pages match its copyright notice. The PDF bytes and selected passages require checksums before approval.",
+      "third_party_review": "Publisher policy excludes third-party material. Exclude Alpaca and other benchmark or instruction examples and supplemental datasets. A page-by-page clearance of retained prose is pending.",
+      "provider_rights_evidence": "See the shared provider terms and companion rights review. No independent permission for the Google API content license has been established.",
+      "status": "unresolved",
+      "reason": "Pending source-byte pinning, passage review, provider rights determination and explicit owner approval.",
+      "approved_uses": {
+        "public_excerpts": false,
+        "gemini_processing": false,
+        "supabase_storage": false
+      },
+      "attribution": "Zequan Liu, Jiawen Lyn, Wei Zhu, Xing Tian, Yvette Graham (2024). ALoRA: Allocating Low-Rank Adaptation for Fine-tuning Large Language Models. NAACL 2024, Volume 1: Long Papers, pp. 622–641. © 2024 Association for Computational Linguistics. https://aclanthology.org/2024.naacl-long.35/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Indicate excerpting, normalization and other changes at display."
+    },
+    {
+      "paper_id": "2023.acl-long.99",
+      "title": "Precise Zero-Shot Dense Retrieval without Relevance Labels",
+      "authors": [
+        "Luyu Gao",
+        "Xueguang Ma",
+        "Jimmy Lin",
+        "Jamie Callan"
+      ],
+      "publication_date": "2023-07",
+      "publication_date_precision": "month",
+      "doi": "10.18653/v1/2023.acl-long.99",
+      "publisher": "Association for Computational Linguistics",
+      "source_version": "ACL publisher proceedings edition, ACL 2023, Volume 1: Long Papers, pp. 1762–1777, Anthology 2023.acl-long.99",
+      "source_url": "https://aclanthology.org/2023.acl-long.99/",
+      "full_text_url": "https://aclanthology.org/2023.acl-long.99.pdf",
+      "full_text_sha256": null,
+      "source_sha256": null,
+      "topics": [
+        "information retrieval",
+        "embeddings",
+        "semantic search"
+      ],
+      "license_id": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "license_evidence": {
+        "publisher_policy_url": "https://aclanthology.org/faq/copyright/",
+        "publisher_record_url": "https://aclanthology.org/2023.acl-long.99/",
+        "publisher_copyright_notice_url": "https://aclanthology.org/2023.acl-long.99.pdf#page=1",
+        "basis": "The Anthology record identifies ACL as publisher and the proceedings PDF carries the 2023 ACL copyright notice. ACL explicitly licenses its materials published from 2016 onward under CC BY 4.0."
+      },
+      "source_match_evidence": "The publisher record links to this proceedings PDF. The edition and pages match its copyright notice. The PDF bytes and selected passages require checksums before approval.",
+      "third_party_review": "Publisher policy excludes third-party material. Exclude Figure 2 TREC and Mr.TyDi examples, Figure 3 example queries and any quoted benchmark material. A page-by-page clearance of retained prose is pending.",
+      "provider_rights_evidence": "See the shared provider terms and companion rights review. No independent permission for the Google API content license has been established.",
+      "status": "unresolved",
+      "reason": "Pending source-byte pinning, passage review, provider rights determination and explicit owner approval.",
+      "approved_uses": {
+        "public_excerpts": false,
+        "gemini_processing": false,
+        "supabase_storage": false
+      },
+      "attribution": "Luyu Gao, Xueguang Ma, Jimmy Lin, Jamie Callan (2023). Precise Zero-Shot Dense Retrieval without Relevance Labels. ACL 2023, Volume 1: Long Papers, pp. 1762–1777. © 2023 Association for Computational Linguistics. https://aclanthology.org/2023.acl-long.99/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Indicate excerpting, normalization and other changes at display."
+    },
+    {
+      "paper_id": "2025.findings-acl.357",
+      "title": "Adapting General-Purpose Embedding Models to Private Datasets Using Keyword-based Retrieval",
+      "authors": [
+        "Yubai Wei",
+        "Jiale Han",
+        "Yi Yang"
+      ],
+      "publication_date": "2025-07",
+      "publication_date_precision": "month",
+      "doi": "10.18653/v1/2025.findings-acl.357",
+      "publisher": "Association for Computational Linguistics",
+      "source_version": "ACL publisher proceedings edition, Findings of ACL 2025, pp. 6856–6870, Anthology 2025.findings-acl.357",
+      "source_url": "https://aclanthology.org/2025.findings-acl.357/",
+      "full_text_url": "https://aclanthology.org/2025.findings-acl.357.pdf",
+      "full_text_sha256": null,
+      "source_sha256": null,
+      "topics": [
+        "BM25",
+        "embeddings",
+        "semantic search",
+        "fine-tuning"
+      ],
+      "license_id": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "license_evidence": {
+        "publisher_policy_url": "https://aclanthology.org/faq/copyright/",
+        "publisher_record_url": "https://aclanthology.org/2025.findings-acl.357/",
+        "publisher_copyright_notice_url": "https://aclanthology.org/2025.findings-acl.357.pdf#page=1",
+        "basis": "The Anthology record identifies ACL as publisher and the proceedings PDF carries the 2025 ACL copyright notice. ACL explicitly licenses its materials published from 2016 onward under CC BY 4.0."
+      },
+      "source_match_evidence": "The publisher record links to this proceedings PDF. The edition and pages match its copyright notice. The PDF bytes and selected passages require checksums before approval.",
+      "third_party_review": "Publisher policy excludes third-party material. Exclude any reproduced corpus examples, private dataset material and supplemental code or data. A page-by-page clearance of retained prose is pending.",
+      "provider_rights_evidence": "See the shared provider terms and companion rights review. No independent permission for the Google API content license has been established.",
+      "status": "unresolved",
+      "reason": "Pending source-byte pinning, passage review, provider rights determination and explicit owner approval.",
+      "approved_uses": {
+        "public_excerpts": false,
+        "gemini_processing": false,
+        "supabase_storage": false
+      },
+      "attribution": "Yubai Wei, Jiale Han, Yi Yang (2025). Adapting General-Purpose Embedding Models to Private Datasets Using Keyword-based Retrieval. Findings of ACL 2025, pp. 6856–6870. © 2025 Association for Computational Linguistics. https://aclanthology.org/2025.findings-acl.357/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Indicate excerpting, normalization and other changes at display."
+    }
+  ],
+  "rejected_candidates": [
+    {
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "source_version": "NeurIPS 2020 proceedings edition",
+      "source_url": "https://papers.nips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html",
+      "status": "excluded",
+      "reason": "Publisher provides a PDF but this review established no explicit CC BY 4.0, CC0 or equivalent grant for that edition."
+    },
+    {
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "source_version": "ICLR 2022 published edition",
+      "source_url": "https://openreview.net/forum?id=nZeVKeeFYf9",
+      "status": "excluded",
+      "reason": "OpenReview's metadata was blocked by a browser challenge and the proceedings PDF provided no applicable license evidence in this review. A code license or a preprint grant would not bind this edition."
+    }
+  ]
+}

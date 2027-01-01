@@ -127,7 +127,14 @@ A **Proposed** entry records a design choice awaiting verification. An **Accepte
 
 ## ADR-017 — Static public product and evaluation artifacts
 
-- **Status** — Accepted for the initial public release in Phase 6.2. The recorded synthetic playground is Phase 6.3.
+- **Status** — Accepted for the initial public release in Phase 6.2. The recorded synthetic playground is the fallback under ADR-018.
 - **Decision** — Retain Python as the authoritative ingestion, retrieval, generation, and evaluation engine. Use a credential-free Next.js frontend with statically rendered product routes. Use the existing service routes for their established health and diagnostic roles. Public live querying remains gated.
 - **Publication** — Project the three reviewed original synthetic runs through the shared schema-v1 allowlist. Keep Git state, dataset and corpus fingerprints, configuration, evaluation coverage, and recorded aggregate metrics. Keep question-level records and private identifiers local. Decode and validate at runtime, and show an unavailable state when a run fails validation. Keep test, development, live-provider, and mocked measurements separate.
 - **Presentation** — Use a dark-first shared shell, self-hosted Geist typography, and Recharts for interactive retrieval comparisons with exact-value tables. Show small-sample and synthetic-run context alongside results. Local citation validation covers reference integrity. Research benchmark publication requires a cleared corpus and a verified evaluation protocol.
+
+## ADR-018 — Authorized live research playground
+
+- **Status** — The owner accepted live research RAG as the product priority for Phase 6.3. The corpus and serving design are proposed, pending explicit approval.
+- **Corpus proposal** — Review original prose from five ACL proceedings editions. Bind owner approval to exact source bytes and retained passages, and resolve each intended service use. Keep QASPER clearance and research evaluation separate. [Candidate review](docs/phase-6.3a-corpus-rights.md)
+- **Serving proposal** — Start with an authenticated Vercel Preview on the existing Node.js 24 runtime. Port the online retrieval and generation subset against Python parity fixtures. Use a restricted Supabase role and shared transactional admission, provider budgets and a kill switch. Keep the Python ingestion and evaluation pipeline and the deployed static dashboard. [Feasibility and controls](docs/phase-6.3a-live-serving.md)
+- **Release gates** — Require verified provider rights, corpus allowlisting, parity, quotas and Preview access controls before live research use. Evaluate anonymous access separately. Keep a recorded synthetic option available if research serving is blocked.

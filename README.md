@@ -11,6 +11,10 @@ npm run dev
 
 The home page links to the evaluation dashboard and the playground availability page. Evaluation is statically rendered from reviewed artifacts. Python owns ingestion, retrieval, generation, and evaluation.
 
+## Live research playground
+
+The next product milestone is an authenticated live research Preview with Dense, BM25 and Hybrid RRF retrieval, Gemini answers and inspectable citations. The five ACL proceedings candidates await passage review, provider rights resolution and owner approval. The recorded synthetic playground is the fallback. [Corpus rights review](docs/phase-6.3a-corpus-rights.md) · [Serving proposal and checkpoints](docs/phase-6.3a-live-serving.md)
+
 ## QASPER source and attribution
 
 The candidate corpus is QASPER v0.3.0 from the Allen Institute for AI. Cite Pradeep Dasigi, Kyle Lo, Iz Beltagy, Arman Cohan, Noah A. Smith, and Matt Gardner, “A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers,” NAACL 2021. Ai2 lists QASPER under CC BY 4.0. Preserve supplied notices and indicate changes when sharing material covered by that license. [Dataset card](https://huggingface.co/datasets/allenai/qasper) · [Paper and citation](https://aclanthology.org/2021.naacl-main.365/) · [CC BY 4.0 terms](https://creativecommons.org/licenses/by/4.0/legalcode.en)
