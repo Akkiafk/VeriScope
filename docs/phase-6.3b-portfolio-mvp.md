@@ -86,6 +86,10 @@ UPDATE veriscope_rag.control SET enabled = false WHERE singleton;
 
 Public inference requires separate owner approval and a provider-eligible audience, region and submission policy. Phase 6.3C's route is Preview-only.
 
+### Browser verification follow-up
+
+The Phase 7.2B owner test confirmed that the branch alias returns HTTP 403 under the strict hostname and origin check. Use the generated URL from the deployment details. During an authorized test window, confirm that the serving switch was enabled before submitting a question, and verify that it is off after cleanup. [Owner-confirmed browser smoke results](../PROGRESS.md#phase-72b--protected-preview-browser-verification-complete)
+
 ### Known generation limitation
 
 In the accepted Preview smoke test, the Hybrid answer described RRF correctly in prose but rendered `Γ` where its cited passage used the summation symbol `Σ`. The citation resolved to the correct passage. Citation validation checks passage references. A generated formula can still differ from its source.
