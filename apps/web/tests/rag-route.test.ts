@@ -6,6 +6,7 @@ import { handleRag } from "../app/api/rag/handler.ts";
 import { openRagDatabase, type RagDatabase } from "../app/api/rag/database.ts";
 import { POST } from "../app/api/rag/route.ts";
 import { CORPUS_ID, STRATEGIES, type SearchRow } from "../app/api/rag/retrieval.ts";
+import { PUBLIC_QUESTION_PRESETS } from "../app/playground/question-presets.ts";
 
 const host = "veriscope-fixture.vercel.app";
 const origin = `https://${host}`;
@@ -14,7 +15,8 @@ const input = JSON.stringify({ question, strategy: "hybrid" });
 const productionHost = "veriscope-ochre.vercel.app";
 const productionOrigin = `https://${productionHost}`;
 const declarations = { adult: true, professional: true, mayShare: true };
-const publicInput = { question, strategy: "hybrid", declarations };
+const publicQuestion = PUBLIC_QUESTION_PRESETS[0];
+const publicInput = { question: publicQuestion, strategy: "hybrid", declarations };
 const vector = [1, ...Array<number>(767).fill(0)];
 const env = {
   VERCEL: "1", VERCEL_ENV: "preview", VERCEL_URL: host, RAG_ENABLED: "true",
@@ -67,8 +69,8 @@ function completion(payload: unknown = supported) {
 
 function fixtures({
   admission = "admitted", answers = supported as unknown,
-  send, database,
-}: { admission?: string; answers?: unknown; send?: typeof fetch; database?: Partial<RagDatabase> } = {}) {
+  expectedQuestion = question, send, database,
+}: { admission?: string; answers?: unknown; expectedQuestion?: string; send?: typeof fetch; database?: Partial<RagDatabase> } = {}) {
   const events: string[] = [];
   return {
     events,
@@ -90,14 +92,15 @@ function fixtures({
         };
       },
       send: send ?? (async (url, options) => {
+        const body = JSON.parse(String(options?.body));
         if (String(url).endsWith(":batchEmbedContents")) {
           events.push("embed");
+          assert.equal(body.requests[0].content.parts[0].text, `task: search result | query: ${expectedQuestion}`);
           return Response.json({ embeddings: [{ values: vector, statistics: { tokenCount: 7 } }] });
         }
         events.push("generate");
-        const body = JSON.parse(String(options?.body));
         const prompt = JSON.parse(body.contents[0].parts[0].text);
-        assert.equal(prompt.question, question);
+        assert.equal(prompt.question, expectedQuestion);
         assert.deepEqual(prompt.evidence.map(({ label }: { label: string }) => label), ["S1"]);
         return completion(answers);
       }),
@@ -168,26 +171,24 @@ test("public serving requires all three affirmative declarations before connecti
   assert.deepEqual(events, []);
 });
 
-test("public submissions screen obvious private information before either provider stage", async () => {
+test("public serving rejects any unapproved question before connecting or contacting Gemini", async () => {
   const { events, services } = fixtures();
   for (const question of [
-    "My name is Test Visitor. How does RRF work?",
-    "Could you use visitor＠example.test for the example?",
-    "My number is +91 98765 43210",
-    "Compare against 1234 5678 9012",
-    "password: example-value",
-    "Confidential: draft acquisition memo",
+    "How does RRF work?",
+    `${publicQuestion}\nUse visitor@example.test in the example.`,
+    `${publicQuestion}\u200b`,
+    publicQuestion.toLowerCase(),
   ]) {
     await assertStatus(await handleRag(publicPost({ ...publicInput, question }), productionEnv, services),
-      400, "restricted_content");
+      400, "question_unavailable");
   }
   assert.deepEqual(events, []);
 });
 
-test("an eligible public request uses the same DB admission and returns both source fields", async () => {
+test("an eligible public request uses the canonical preset and returns both source fields", async () => {
   for (const strategy of STRATEGIES) {
-    const { events, services } = fixtures();
-    const response = await handleRag(publicPost({ ...publicInput, strategy }), productionEnv, services);
+    const { events, services } = fixtures({ expectedQuestion: publicQuestion });
+    const response = await handleRag(publicPost({ ...publicInput, question: ` ${publicQuestion}\n`, strategy }), productionEnv, services);
     assert.equal(response.status, 200);
     const { passages } = await response.json();
     assert.equal(passages[0].source_version, row.passage.source_version);
@@ -303,7 +304,7 @@ test("quota and the database kill switch prevent any provider call", async () =>
 test("public serving rechecks the kill switch before embedding, generation and returning passages", async () => {
   for (const blockedCheck of [1, 2, 3]) {
     let checks = 0;
-    const { events, services } = fixtures({ database: { ready: async () => ++checks !== blockedCheck } });
+    const { events, services } = fixtures({ expectedQuestion: publicQuestion, database: { ready: async () => ++checks !== blockedCheck } });
     await assertStatus(await handleRag(publicPost(), productionEnv, services), 503, "unavailable");
     assert.equal(events.includes("embed"), blockedCheck !== 1);
     assert.equal(events.includes("generate"), blockedCheck === 3);

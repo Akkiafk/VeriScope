@@ -11,6 +11,7 @@ const origin = env.VERISCOPE_BROWSER_ORIGIN ?? "http://127.0.0.1:4327";
 const screenshotDir = env.VERISCOPE_SCREENSHOTS;
 const executablePath = env.VERISCOPE_CHROME;
 const example = "How does reciprocal rank fusion combine rankings?";
+const abstentionExample = "How does PostgreSQL schedule autovacuum jobs?";
 const sourceRoot = "https://github.com/Akkiafk/VeriScope/blob/465be0e1461c4928648fb53cf5ec84c98341eecc/corpora/veriscope-technical-notes";
 const fixture = {
   status: "answered",
@@ -64,13 +65,13 @@ try {
     });
 
     await page.goto(`${origin}/playground`);
-    const question = page.getByRole("textbox", { name: "Question" });
+    const question = page.getByRole("combobox", { name: "Question" });
     const alert = page.getByRole("main").getByRole("alert");
     const generate = page.getByRole("button", { name: "Generate answer" });
     const confirmDeclarations = async () => {
       await page.getByRole("checkbox", { name: /at least 18/ }).check();
       await page.getByRole("checkbox", { name: /professional purpose/ }).check();
-      await page.getByRole("checkbox", { name: /permission to share/ }).check();
+      await page.getByRole("checkbox", { name: /agree to submit/ }).check();
     };
     await page.getByRole("link", { name: "Evaluation dashboard" }).waitFor();
     await page.getByText(/six original VeriScope technical notes/).waitFor();
@@ -78,13 +79,11 @@ try {
     await page.getByText(/Human reviewers may process that content/).waitFor();
     await page.getByRole("link", { name: "Back to the playground" }).click();
     await generate.click();
-    await alert.filter({ hasText: "Enter a question." }).waitFor();
+    await alert.filter({ hasText: "Choose an approved question." }).waitFor();
     assert.equal(await question.getAttribute("aria-invalid"), "true");
-    await question.fill("🧪".repeat(257));
-    await generate.click();
-    await page.getByText(/too large to send/).waitFor();
+    assert.equal(await page.getByRole("textbox", { name: "Question" }).count(), 0);
     assert.equal(requests.length, 0);
-    await page.getByRole("button", { name: example }).click();
+    await question.selectOption(example);
     assert.equal(await question.inputValue(), example);
     await generate.click();
     await alert.filter({ hasText: "Confirm all three statements" }).waitFor();
@@ -96,7 +95,6 @@ try {
     assert.ok(await page.getByRole("radio", { name: "Dense" }).isChecked());
     await page.getByText("BM25", { exact: true }).click();
     await page.getByText("Ranks passages by matching query terms.").waitFor();
-    await question.fill(`  ${example}\nExplain in plain language.  `);
 
     const pending = Promise.withResolvers();
     respond = async route => {
@@ -110,14 +108,14 @@ try {
     await loading.waitFor();
     assert.ok(await loading.isDisabled());
     assert.ok(await page.getByRole("radio", { name: "BM25" }).isDisabled());
-    assert.ok(await page.getByRole("button", { name: example }).isDisabled());
+    assert.ok(await question.isDisabled());
     await page.locator("form").evaluate(form => form.requestSubmit());
     pending.resolve();
 
     const citation = page.getByRole("link", { name: "View evidence S1" }).first();
     await citation.waitFor();
     assert.deepEqual(requests, [{
-      strategy: "bm25", question: `${example}\nExplain in plain language.`,
+      strategy: "bm25", question: example,
       declarations: { adult: true, professional: true, mayShare: true },
     }]);
     await page.getByText(/window\.fixtureExecuted/).waitFor();
@@ -146,7 +144,7 @@ try {
     // Screenshot the mock success separately from the error and safety fixture.
     await page.goto(`${origin}/playground`);
     respond = route => route.fulfill({ json: { ...fixture, retrieval_strategy: "hybrid" } });
-    await page.getByRole("button", { name: example }).click();
+    await question.selectOption(example);
     await confirmDeclarations();
     await generate.click();
     await page.getByRole("heading", { name: "Retrieved evidence" }).waitFor();
@@ -169,12 +167,15 @@ try {
       ...fixture, retrieval_strategy: "hybrid", status: "insufficient_evidence",
       answer: "The supplied evidence is insufficient to answer the question.", passages: [], citations: [],
     }, status: 200 });
+    await question.selectOption(abstentionExample);
     await generate.click();
     await page.getByRole("heading", { name: "Insufficient evidence" }).waitFor();
     await page.getByText("No passages were retrieved.").waitFor();
+    assert.equal(requests.at(-1).question, abstentionExample);
     assert.equal(await alert.count(), 0);
 
     respond = route => route.fulfill({ json: { ...fixture, retrieval_strategy: "hybrid", metrics: undefined } });
+    await question.selectOption(example);
     await generate.click();
     await page.getByText("Retrieved passages", { exact: true }).waitFor();
     assert.equal(await page.getByText("Generation latency").count(), 0);
@@ -188,7 +189,7 @@ try {
       [route => route.fulfill({ status: 503, json: { status: "provider_unavailable" } }), /provider is temporarily unavailable/],
       [route => route.fulfill({ status: 403, json: { status: "region_unavailable" } }), /Live questions are available only when your IP address is associated with India\./],
       [route => route.fulfill({ status: 403, json: { status: "eligibility_required" } }), /Confirm your age/],
-      [route => route.fulfill({ status: 400, json: { status: "restricted_content" } }), /Remove personal, sensitive/],
+      [route => route.fulfill({ status: 400, json: { status: "question_unavailable" } }), /Choose an approved question/],
       [route => route.fulfill({ status: 504, json: { status: "timeout" } }), /request timed out/],
       [route => route.fulfill({ status: 200, json: { answer: "Malformed" } }), /invalid response/],
       [route => route.abort("failed"), /Could not reach VeriScope/],

@@ -2,7 +2,7 @@
 
 ## Objective
 
-Build a public, account-free retrieval-augmented generation (RAG) playground and reproducible evaluation dashboard for a SWE, MLE and AI Engineer portfolio. Use a small authorized corpus, verify on a short owner Preview, and enable public queries only after rights, free-tier eligibility and serving checks.
+Build a public, account-free retrieval-augmented generation (RAG) playground and reproducible evaluation dashboard for a SWE, MLE and AI Engineer portfolio. Use a small authorized corpus, verify on a short owner Preview, and enable public preset questions only after rights, free-tier eligibility and serving checks.
 
 Target January 2, 2027. Prioritize a functioning live demo and the existing evaluation dashboard.
 
@@ -12,7 +12,7 @@ Target January 2, 2027. Prioritize a functioning live demo and the existing eval
 - Implement baseline dense retrieval, BM25, and hybrid retrieval with Reciprocal Rank Fusion (RRF).
 - Generate grounded Gemini answers with citations and supporting passages. Abstain when evidence is insufficient.
 - Automate retrieval and generation evaluation separately. Compare configurations using reproducible, measured results on held-out data.
-- Let eligible visitors submit questions without creating accounts, select Dense, BM25 or Hybrid RRF, inspect citations and evidence, see retrieval and generation latency, and open the existing evaluation dashboard.
+- Let eligible visitors select a predefined question without creating an account, choose Dense, BM25 or Hybrid RRF, inspect citations and evidence, see retrieval and generation latency, and open the existing evaluation dashboard.
 
 ## Non-goals
 
@@ -55,7 +55,7 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | 7.2B | Protected Preview browser verification (complete) | The owner verified live browser answers for Dense, BM25, and Hybrid RRF, an insufficient-evidence response, inline citation navigation, and shutdown. [Browser smoke results](PROGRESS.md#phase-72b--protected-preview-browser-verification-complete) |
 | 7.4A/B | Public inference readiness and eligibility | The owner confirmed the provider account checks. The assessment found a conditional path for a small adult professional portfolio demo, subject to provider audience and submission requirements. |
 | 7.4C | Default-disabled public inference safeguards (complete) | Offline verification and independent review approved the India-only route, declarations, screening, privacy policy, and passage attribution. The approved closeout includes mandatory Production disarming, WAF HTTP 429 verification instructions, and IP-based eligibility wording. Provider eligibility and Production activation remain open. [Verification and approval](PROGRESS.md#phase-74c--default-disabled-public-inference-safeguards-complete) |
-| 7.4D | Owner-authorized public smoke and rollout (pending) | Resolve the audience and submission eligibility conditions, verify the deployed geography and WAF controls with serving off, and confirm rollback. A separately approved capped smoke window precedes any public launch. [Serving runbook](docs/phase-6.3b-portfolio-mvp.md#phase-74c-public-serving-runbook) |
+| 7.4D | Preset-only public smoke and rollout (pending) | Deploy the reviewed preset-only release with inference disabled under separate authorization. Resolve audience eligibility and quota, verify deployed geography and WAF controls with the database switch off, and confirm rollback. A separately approved capped smoke window precedes any public launch. [Serving runbook](docs/phase-6.3b-portfolio-mvp.md#phase-74c-public-serving-runbook) |
 
 Phase 1.3 is complete. The owner verified production connectivity and diagnostic retirement, and the offline repository cleanup checks passed. The Phase 2.1 offline QASPER ingestion implementation is complete, independently reviewed, and accepted by the owner. Production corpus clearance remains blocked on source and provider rights, with zero papers cleared in the 30-candidate sample. Overall Phase 2 remains incomplete. Database and retrieval development can proceed independently using synthetic or explicitly authorized integration fixtures. Production indexing requires a rights-cleared corpus. Sustained quotas, cross-instance load, and public-serving safeguards remain open. [Phase 1.3 evidence](PROGRESS.md#phase-13--vercel-application-foundation-completed) · [Checkpoint 2.1 follow-up](PROGRESS.md#follow-up--local-audit-ingestion-and-rights-screening)
 
