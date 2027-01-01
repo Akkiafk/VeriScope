@@ -78,7 +78,7 @@ await ask("bm25");
 await ask("hybrid");
 ```
 
-Inspect cited claims against their matching passage text and record stage times. When three admissions begin within a minute, a fourth request should receive `429`. After the minute window, ask a plausible out-of-corpus question such as “What exact top-k does the OpenAI API use for file search?” and verify abstention. Close the smoke window by disabling the switch and confirming `503` on the protected route.
+The owner authorized at most four admissions and eight total Gemini requests for this smoke window. Inspect cited claims against their matching passages, check every returned corpus ID, and record stage times and reported token counts. After the third admission, wait at least 60 seconds before the fourth. Use it for a plausible out-of-corpus question with dense retrieval, such as “What exact top-k does the OpenAI API use for file search?” Verify `insufficient_evidence`. Disable the switch immediately after testing, including after any error, and confirm `503` on the authenticated route.
 
 ```sql
 UPDATE veriscope_rag.control SET enabled = false WHERE singleton;
