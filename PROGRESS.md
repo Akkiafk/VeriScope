@@ -525,3 +525,20 @@ Artifacts are local at `data/processed/evaluation/phase5-synthetic-live.json`, `
 
 - **Authenticated preflight** — Verified the automation credential file was Git-ignored, untracked and owner-only before using it. The exact deployment again returned 401 signed out. The authenticated POST reached the app and returned HTTP 404 with `{"status":"unavailable"}`. The route returns this response when its Preview environment gate fails. Supabase statement counters confirmed it made zero admission calls, and a separate read confirmed the switch was still disabled with zero recorded admissions. No Gemini requests were made.
 - **Blocker** — Check that `RAG_ENABLED` is exactly `true` for this Preview branch and that the project exposes system environment variables. After redeploying, repeat the signed-out and authenticated preflight on the new generated URL. Require authenticated `503` and a corresponding restricted-role admission function call while the switch is off before proceeding.
+
+### Bounded live Preview smoke run
+
+The owner corrected the Vercel variable scope to the `phase-6.3c-preview` branch. On the replacement deployment, the signed-out POST returned 401 with Vercel Authentication enabled. The authenticated preflight returned 503 with the switch off, and the restricted-role database statement counter confirmed one admission function call. Only then was the serving switch enabled. [Verified Preview deployment](https://veriscope-p37jorz8h-akki-40a5.vercel.app)
+
+The same answerable question asked how reciprocal rank fusion combines dense and BM25 rankings. The fourth request, after the rolling minute window, asked for the exact top-k used by the OpenAI file search API. All four responses returned HTTP 200.
+
+| Strategy and case | Result | Retrieval (ms) | Generation (ms) | Passages | Citations | Generation tokens (prompt / output / total) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Dense, answerable | Answered | 2,081 | 933 | 5 | 2 | 1,146 / 240 / 1,386 |
+| BM25, answerable | Answered | 1,222 | 875 | 5 | 2 | 1,191 / 213 / 1,404 |
+| Hybrid RRF, answerable | Answered with a formula transcription error | 2,293 | 805 | 5 | 1 | 1,157 / 131 / 1,288 |
+| Dense, out of corpus | Explicit insufficient-evidence abstention | 2,013 | 3,423 | 5 | 0 | 1,392 / 20 / 1,412 |
+
+- All five citation references resolved by label and chunk ID to their retrieved passages. The cited notes supported the Dense and BM25 answers and the Hybrid ranking explanation. The Hybrid answer rendered `Γ` in place of `Σ` in the RRF formula. All 20 returned passage rows matched their authorized Supabase records, including text and source metadata. All were scoped to `veriscope-technical-notes-v1`.
+- The run consumed four admissions and seven Gemini requests, comprising three embeddings and four generations. Gemini reported 4,886 generation prompt tokens and 604 output tokens, totaling 5,490. Embedding and thinking token counts were unavailable. The runner disabled the switch, the authenticated route returned 503, and an independent Supabase read confirmed the switch was off with four recorded admissions.
+- The public production POST returned 404 and the health endpoint returned 200. Moving environment variables only affects new deployments. If any Production deployment was built while the credentials were scoped there, the owner should redeploy production from the clean settings, verify health and the disabled route, and retire affected old deployments after checking aliases. Rotate any database password and Gemini key retained by an affected deployment and update Preview before the next inference run. Revoke the temporary Vercel automation bypass now that verification is complete. Production deployment cleanup and credential rotation were not performed in this run. [Vercel environment variable lifecycle](https://vercel.com/docs/environment-variables/managing-environment-variables) · [Vercel secret rotation](https://vercel.com/docs/environment-variables/rotating-secrets)
