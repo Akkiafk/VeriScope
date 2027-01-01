@@ -38,3 +38,53 @@ The reviewer sets `approved_uses` to `{"public_excerpts": true, "gemini_processi
 A successful build writes `retrieval/chunks.jsonl`, a selected `rights.json` summary, and `manifest.json`. The corpus manifest records selected IDs, file hashes, byte counts, and word-length statistics. Chunk spans use zero-based original paragraph indices and half-open character offsets. Use a new output directory for a changed build. Identical reruns can reuse an existing output.
 
 For local scoring, pass `--evaluation-output data/processed/qasper-v0.3-scoring` to write the selected questions and answer annotations to a separate directory. Keep that directory and the original rights review manifest local. Use only the question as the evaluation query. Keep benchmark answers and evidence in scoring.
+
+## Corpus storage
+
+The private PostgreSQL `veriscope` schema stores corpus releases in `corpora`, source metadata and clearance in `documents`, and ordered passages and source spans in `chunks`. The document key is `(corpus_id, document_id)` and the passage key is `(corpus_id, chunk_id)`. Source IDs and chunk IDs can recur across corpus releases. The loader preserves the original IDs and records a separate SHA-256 of each passage's UTF-8 text. Questions, answers, gold evidence, and the owner’s rights evidence notes stay local.
+
+`chunks.embedding` is nullable `extensions.vector(768)`. A stored vector requires a model identifier, a nonempty JSON configuration, a nonzero norm, and the content hash of the embedded passage. A future dense query must explicitly match the intended model and configuration and rank ascending by pgvector cosine distance (`OPERATOR(extensions.<=>)`). This schema uses ordinary primary-key and uniqueness indexes. [pgvector search and operators](https://github.com/pgvector/pgvector/tree/v0.8.2)
+
+### Validate a corpus offline
+
+Generate and validate the original three-passage synthetic fixture from the repository root.
+
+```sh
+.venv/bin/python -m pipeline.corpus_persist fixture --output data/processed/corpus-fixture
+.venv/bin/python -m pipeline.corpus_persist load \
+  --input data/processed/corpus-fixture --corpus-id fixture-checkpoint-22 \
+  --purpose integration_fixture --dry-run
+.venv/bin/python -m pytest -q
+```
+
+The `fixture-` identifier prefix is reserved for integration fixtures. This loader accepts only the built-in synthetic source in fixture mode. For eligible QASPER material, it verifies the manifest's hashes and sizes, rebuilds the complete normalized bundle against the pinned local archives and the original owner-reviewed clearance manifest, and compares the outputs byte for byte. An edited bundle with recomputed hashes, an exported rights summary supplied in place of the original review, and a scoring export all fail validation. Eligibility requires approval for public excerpts, Gemini processing, and Supabase storage. QASPER clearance remains blocked. Once an owner has cleared a corpus, the offline validation command is
+
+```sh
+.venv/bin/python -m pipeline.corpus_persist load \
+  --input data/processed/qasper-v0.3-reviewed --corpus-id qasper-v0-3-reviewed-v1 \
+  --purpose production_eligible --cache data/raw/qasper-v0.3 \
+  --rights data/raw/qasper-v0.3/rights-review.json --dry-run
+```
+
+After the owner approves a load on the target database, omit `--dry-run` to persist it. The loader uses the session-pooler TLS connection from `SUPABASE_DB_URL` in the environment or the ignored root `.env`. It validates up to 20,000 chunks and 32 MiB of chunk JSONL before connecting, caps each manifest and rights input at 4 MiB, then writes in batches of 200 in one transaction. PostgreSQL limits lock waits to 5 seconds, statements to 15 seconds, and the transaction to 120 seconds. Identical reruns compare stored immutable fields and report unchanged rows, including after embeddings are added. Use a new corpus ID for a changed artifact or owner-review file. A conflict reports the scopes and record counts it could compare. A validation rejection reports one rejected bundle. The loader only inserts records.
+
+### Owner-run Supabase migration and verification
+
+Checkpoint 2.2 is already applied and verified on the intended VeriScope Supabase project. The commands below describe the initial application to an approved target. [Checkpoint 2.2 results](PROGRESS.md#checkpoint-22--corpus-storage-verified-on-supabase)
+
+Review the SQL and verifier, copy the intended project's reference and session-pooler settings from its dashboard, and keep `veriscope` out of the Data API's exposed schemas. The owner commands check that the URI uses the shared session pooler on port 5432, the `postgres` database, and the `postgres.<project-ref>` username for the specified project. Run `inspect` from the repository root and confirm `corpus_schema_exists` is `false` before applying. Run `verify` after `apply` succeeds. Owner approval is required for `apply` and `verify`. [Custom schema exposure](https://supabase.com/docs/guides/api/using-custom-schemas)
+
+```sh
+VERISCOPE_PROJECT_REF='project-reference-from-the-dashboard'
+env -u SUPABASE_DB_URL .venv/bin/python -m pipeline.corpus_database inspect --project-ref "$VERISCOPE_PROJECT_REF"
+env -u SUPABASE_DB_URL .venv/bin/python -m pipeline.corpus_database apply --project-ref "$VERISCOPE_PROJECT_REF"
+env -u SUPABASE_DB_URL .venv/bin/python -m pipeline.corpus_database verify --project-ref "$VERISCOPE_PROJECT_REF"
+```
+
+`env -u SUPABASE_DB_URL` removes the inherited URI for that process so Python reads the ignored root `.env`. It leaves the parent shell and other settings intact. Omit it when intentionally using an exported URI. The owner commands reject `PGHOSTADDR` and `PGSERVICE` because either can override libpq's destination address. The migration creates the private schema and applies the versioned SQL in one transaction. It refuses an existing `veriscope` schema. Record the applied SQL filename and sanitized verifier output. Future migrations should add a new ordered SQL file.
+
+The verifier uses a unique synthetic corpus ID and checks table definitions, effective grants, RLS, foreign keys, uniqueness, 768-dimensional vectors, idempotency, conflicts, fixture exclusion, and exact cosine distances of `0, 1, 2`. It rolls back the fixture transaction and checks that the generated ID is absent from all three tables in a separate read-only transaction. The local database probe also exercised durable commits across connections. The live verifier requires only the database connection.
+
+RLS is enabled on the three tables with no access policies. The migration revokes schema and relation privileges from `PUBLIC`, `anon`, `authenticated`, and `service_role`. Owner credentials are for offline operations. Owners and roles with `BYPASSRLS` bypass RLS, so privileged credentials themselves remain sensitive. Future public retrieval should use a separately provisioned server-side role with access only to `veriscope.production_chunks` and an explicit serving corpus ID. The view requires production purpose and affirmative clearance for all three uses, so stored fixtures are excluded. [PostgreSQL row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
+
+For owner operations, use `verify-full` on the session pooler. Download the CA certificate from the intended project's **Database Settings → SSL Configuration**. Keep the dashboard pooler DNS hostname in the URI and set its `sslmode` query parameter to `verify-full` in the ignored root `.env`. The verified local setup keeps the CA at `~/.config/veriscope/supabase-ca.crt`. Set `PGSSLROOTCERT` in the owner shell with `export PGSSLROOTCERT="$HOME/.config/veriscope/supabase-ca.crt"`. Run the read-only `inspect` command first to verify that the configured connection succeeds. [Supabase session-pooler certificate guidance](https://supabase.com/docs/guides/database/psql) · [PostgreSQL trust configuration](https://www.postgresql.org/docs/17/libpq-ssl.html#LIBPQ-SSL-CLIENT)

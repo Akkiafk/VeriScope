@@ -184,7 +184,7 @@ def paragraph_windows(paragraphs: tuple[str, ...], config: ChunkConfig):
         start = end - config.overlap_words
 
 
-def chunk_paper(paper: Paper, rights: dict, config: ChunkConfig):
+def chunk_paper(paper: Paper, rights: dict, config: ChunkConfig, *, dataset_version: str = VERSION):
     sections = [("abstract", None, "Abstract", (paper.abstract,))]
     sections.extend(
         ("body", index, section.heading, section.paragraphs)
@@ -197,7 +197,7 @@ def chunk_paper(paper: Paper, rights: dict, config: ChunkConfig):
                 for span in spans
             )
             chunk = {
-                "dataset_version": VERSION,
+                "dataset_version": dataset_version,
                 "paper_id": paper.paper_id,
                 "split": paper.split,
                 "paper_title": paper.title,
@@ -224,6 +224,7 @@ def chunk_paper(paper: Paper, rights: dict, config: ChunkConfig):
 
 def build_artifacts(
     dataset: Dataset, rights_manifest: object, config: ChunkConfig, per_split: int,
+    *, max_chunks: int | None = None, max_chunk_bytes: int | None = None,
 ) -> tuple[dict[str, bytes], dict]:
     summary = audit(dataset)
     if summary["cross_split_ids"]:
@@ -238,24 +239,22 @@ def build_artifacts(
     if not any(selected.values()):
         raise QasperError("No eligible papers. A reviewed rights manifest is required for corpus generation.")
 
-    chunks, records, artifacts, selected_questions = [], [], {}, {}
+    chunks, records, selected_questions = [], [], {}
+    chunk_bytes = 0
     for split, ids in selected.items():
         for paper_id in ids:
             paper = dataset.papers[split][paper_id]
             records.append(rights[paper_id])
-            chunks.extend(chunk_paper(paper, rights[paper_id], config))
+            for chunk in chunk_paper(paper, rights[paper_id], config):
+                if max_chunks is not None and len(chunks) >= max_chunks:
+                    raise QasperError("Corpus exceeds the replay chunk limit")
+                if max_chunk_bytes is not None:
+                    chunk_bytes += len(json_bytes(chunk))
+                    if chunk_bytes > max_chunk_bytes:
+                        raise QasperError("Corpus exceeds the replay chunk byte limit")
+                chunks.append(chunk)
         selected_questions[split] = sum(len(dataset.annotations[split][paper_id]) for paper_id in ids)
-    duplicate_ids = len(chunks) - len({chunk["chunk_id"] for chunk in chunks})
-    lengths = sorted(chunk["word_count"] for chunk in chunks)
-    if not lengths or not lengths[0] or duplicate_ids:
-        raise QasperError("Corpus has empty chunks or duplicate chunk IDs")
-    artifacts["retrieval/chunks.jsonl"] = b"".join(map(json_bytes, chunks))
-    artifacts["rights.json"] = json_bytes({
-        "schema_version": RIGHTS_SCHEMA, "dataset_version": VERSION,
-        "archives_sha256": dataset.archives, "papers": records,
-    })
-    manifest = {
-        "schema_version": CORPUS_SCHEMA,
+    return corpus_artifacts(chunks, records, {
         "dataset_version": VERSION,
         "archives_sha256": dataset.archives,
         "chunker": {"version": CHUNKER_VERSION, **asdict(config)},
@@ -263,6 +262,23 @@ def build_artifacts(
         "limit_per_split": per_split,
         "selected_paper_ids": selected,
         "selected_questions": selected_questions,
+    })
+
+
+def corpus_artifacts(chunks: list[dict], records: list[dict], metadata: dict) -> tuple[dict[str, bytes], dict]:
+    artifacts = {}
+    duplicate_ids = len(chunks) - len({chunk["chunk_id"] for chunk in chunks})
+    lengths = sorted(chunk["word_count"] for chunk in chunks)
+    if not lengths or not lengths[0] or duplicate_ids:
+        raise QasperError("Corpus has empty chunks or duplicate chunk IDs")
+    artifacts["retrieval/chunks.jsonl"] = b"".join(map(json_bytes, chunks))
+    artifacts["rights.json"] = json_bytes({
+        "schema_version": RIGHTS_SCHEMA, "dataset_version": metadata["dataset_version"],
+        "archives_sha256": metadata["archives_sha256"], "papers": records,
+    })
+    manifest = {
+        "schema_version": CORPUS_SCHEMA,
+        **metadata,
         "chunk_count": len(chunks),
         "empty_chunks": 0,
         "duplicate_chunk_ids": duplicate_ids,

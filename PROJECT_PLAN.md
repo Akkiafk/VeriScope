@@ -47,6 +47,8 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 
 Phase 1.3 is complete. The owner verified production connectivity and diagnostic retirement, and the offline repository cleanup checks passed. The Phase 2.1 offline QASPER ingestion implementation is complete, independently reviewed, and accepted by the owner. Production corpus clearance remains blocked on source and provider rights, with zero papers cleared in the 30-candidate sample. Overall Phase 2 remains incomplete. Database and retrieval development can proceed independently using synthetic or explicitly authorized integration fixtures. Production indexing requires a rights-cleared corpus. Sustained quotas, cross-instance load, and public-serving safeguards remain open. [Phase 1.3 evidence](PROGRESS.md#phase-13--vercel-application-foundation-completed) · [Checkpoint 2.1 follow-up](PROGRESS.md#follow-up--local-audit-ingestion-and-rights-screening)
 
+Checkpoint 2.2 is complete. The versioned storage migration and synthetic rollback verifier passed on the intended Supabase project. The next retrieval checkpoint can establish the exact cosine baseline using synthetic fixtures while production rights clearance is pending. [Checkpoint 2.2 progress](PROGRESS.md#checkpoint-22--corpus-storage-verified-on-supabase)
+
 ## Evaluation protocol
 
 - Preserve QASPER's official paper-level assignments and verify overlap from the released records. Use train for implementation and debugging, validation for retrieval configuration selection and tuning, and test for final measurement after configurations are fixed.
