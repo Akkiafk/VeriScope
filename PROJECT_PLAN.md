@@ -57,7 +57,7 @@ Phase 4 completed offline and bounded synthetic live verification. Generation qu
 
 Phase 5 completed the offline evaluation framework and verified the versioned result schema on live and mocked synthetic runs. The research benchmark remains blocked by corpus rights. [Phase 5 progress](PROGRESS.md#phase-5--automated-evaluation-framework)
 
-Phase 6.2 implements the product shell and static evaluation dashboard. Phase 6.3A reviewed the ACL candidates and runtime options. Phase 6.3B narrows the live MVP to one corpus and one Next.js route. [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL rights review](docs/phase-6.3a-corpus-rights.md)
+Phase 6.2 implements the product shell and static evaluation dashboard. Phase 6.3A reviewed the ACL candidates and runtime options. Phase 6.3B narrows the live MVP to one corpus and one Next.js route. B1 produced a reproducible offline draft of six technical notes with 32 passages. Exact-content and external-use approval and a source-specific production replay remain open. [B1 verification](PROGRESS.md#phase-63b1--original-technical-notes-offline-dry-run) · [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL rights review](docs/phase-6.3a-corpus-rights.md)
 
 ## Evaluation protocol
 

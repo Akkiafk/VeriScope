@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "source_kind": "veriscope-technical-notes",
+  "corpus_id": "veriscope-technical-notes-v1",
+  "source_version": "1.0.0",
+  "provenance": "Original VeriScope technical notes drafted with AI assistance for this portfolio. Illustrations are constructed examples. This corpus is separate from the synthetic evaluation fixtures and from research scoring data.",
+  "source_path_rule": "Each document is the sibling Markdown file named <document_id>.md.",
+  "status": "unresolved",
+  "license_status": "No separate public corpus license or service-use grant recorded. Local review only.",
+  "verified_on": null,
+  "proposed_uses": {
+    "supabase_storage": "Store the approved document and passage text, provenance, metadata and vectors in the project's Supabase database.",
+    "gemini_processing": "Submit approved document text for embeddings and approved evidence excerpts for grounded generation under the applicable Gemini API terms.",
+    "public_excerpts": "Display bounded supporting excerpts and source attribution in the VeriScope playground."
+  },
+  "approved_uses": {
+    "public_excerpts": false,
+    "gemini_processing": false,
+    "supabase_storage": false
+  },
+  "documents": [
+    {
+      "document_id": "bm25-lexical-retrieval",
+      "title": "BM25 and Lexical Retrieval",
+      "file_sha256": "fb5afb7754a1a31c0abe92f812607e760f6a51fb4a676fbd40af668fda7aa61d",
+      "source_sha256": "4dd563c364887289dd7dd9c561678beb6f2719fa56239242a2491ffc18e2345f"
+    },
+    {
+      "document_id": "dense-retrieval",
+      "title": "Dense Retrieval and Embeddings",
+      "file_sha256": "e79e09a43120bdbc42e00f0354b7cb03518db98a67feb590b679712b103c8f20",
+      "source_sha256": "9868ce3e0809bf94de33a1010bff1cafef1845768fd17aa7503d31e1a47fefaa"
+    },
+    {
+      "document_id": "evaluation-metrics",
+      "title": "Retrieval and Generation Evaluation Metrics",
+      "file_sha256": "65908ea133863bc5dfea138686067ccd178970f4e9d68dbaaa7a89a9ce9498f4",
+      "source_sha256": "a113d3d5a08e8c2c1c89788fa6ba7dbc6928430e125e0496e0880fa875e97287"
+    },
+    {
+      "document_id": "grounded-generation",
+      "title": "Grounded Generation, Citations and Abstention",
+      "file_sha256": "20887fc9ed67ec2d0b35744335543bfdf87ced9b87c77536ca6dd6200bd5582a",
+      "source_sha256": "14220a59dfe68301e8b83738e104461475a21b09982e18dbbb8e0d00d859099a"
+    },
+    {
+      "document_id": "hybrid-retrieval-rrf",
+      "title": "Hybrid Retrieval and Reciprocal Rank Fusion",
+      "file_sha256": "4e37db04ac6895d133deff1552bc58c85718f0d5c26d76fda0637ee764442fb8",
+      "source_sha256": "8d2145af6269e1dc93f988da03c53fa6e6c9f44dc7846116bb1dcfadad4cdf1a"
+    },
+    {
+      "document_id": "rag-architecture-chunking",
+      "title": "RAG Architecture and Document Chunking",
+      "file_sha256": "3332cc68b27e90fe3ad3b402e83611b687ea3c1466eaa40b6c2f8139c4f203f5",
+      "source_sha256": "f9cfd6845737fcf646d9b13586a48b7c21ff1320ac157b3122980d84f1962e27"
+    }
+  ]
+}

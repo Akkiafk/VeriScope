@@ -453,3 +453,23 @@ Artifacts are local at `data/processed/evaluation/phase5-synthetic-live.json`, `
 - **Owner decisions** — The existing Node.js runtime is preferred subject to feasibility, with Python as the retrieval and evaluation reference. The five ACL editions are approved for local passage review only. The target live site needs no visitor account. Research ingestion and external submission remain unapproved.
 - **Reassessment** — Recommend approved original technical notes for the deadline, with Microsoft GraphRAG MIT-licensed documentation as an alternative pending exact-file review. The reduced path is estimated at 8.5–16 focused hours after access is available, excluding time waiting for approvals and third-party rights. Keep corpus scope, provider eligibility and Preview tests as release gates. [Architecture, timing and owner actions](docs/phase-6.3b-portfolio-mvp.md)
 - **Next checkpoint** — Prepare the original Markdown source manifest and offline dry run. Preserve existing evaluation inputs and serving code during this reassessment. No corpus was ingested, no provider request was made and no infrastructure setting was changed.
+
+## Phase 6.3B1 — Original technical notes offline dry run
+
+- **Repository checkpoint** — Committed the approved portfolio scope as `efec588e6f42368ea97e7a5a664e5cf1ac8ec798` (`docs: narrow live playground to portfolio MVP`), pushed it, and verified that exact revision on GitHub `main`.
+- **Intake** — Drafted six original technical notes under `corpora/veriscope-technical-notes/`. The source manifest identifies version 1.0.0 and pins each Markdown file and normalized document. The source manifest SHA-256 is `f4e11ae3475fb6e81a6aa21cc99a013421b726734ea7ac45521c9d871f376325`. The sources contain original teaching examples and no published research findings or evaluation labels. [Source manifest](corpora/veriscope-technical-notes/source-manifest.json)
+- **Dry run** — Reused the existing section-aware chunker and artifact writer. The ignored output directory is `data/processed/veriscope-technical-notes-v1-draft`. The parsed corpus contains 4,071 prose words in 24 sections, yielding 32 passages and 4,351 indexed words including overlap. The maximum window is 200 words with 35-word overlap inside a section. Observed lengths were 74–195 words. Repeated builds produced identical bytes and IDs. Paragraph spans resolved to the exact excerpt, with no empty or duplicate passages.
+
+| Note | Prose words | Passages |
+| --- | ---: | ---: |
+| Dense retrieval and embeddings | 701 | 6 |
+| BM25 and lexical retrieval | 646 | 4 |
+| Hybrid retrieval and RRF | 687 | 5 |
+| RAG architecture and chunking | 702 | 6 |
+| Grounded generation and abstention | 688 | 6 |
+| Retrieval and generation evaluation metrics | 647 | 5 |
+| **Total** | **4,071** | **32** |
+
+- **Estimated resource use** — Initial indexing needs 32 embedding inputs and 32 first attempts at one input per request. The existing document prompt template produces 4,602 whitespace-delimited words and prompts of 528–1,232 UTF-8 bytes. At a planning range of 1.3–2.0 tokens per word, budget approximately 6,000–9,200 input tokens. Actual model token counts, retry demand and ingestion time are unmeasured. Raw 768-dimensional float32 vectors total 96 KiB, and UTF-8 passage text totals approximately 28 KiB. Plan for roughly 0.2–0.5 MiB incremental database storage including row metadata, TOAST and indexes. The local bundle is approximately 56 KiB. A later live Dense or Hybrid request needs one query embedding and at most one generation attempt. BM25 needs no query embedding.
+- **Verification** — All 300 Python tests passed against disposable local PostgreSQL 17.12 and pgvector 0.8.2, including ten new notes tests. A local temporary table with stand-in vectors verified exact Dense, BM25 and Hybrid RRF compatibility, cross-corpus isolation and citation metadata. It did not measure embedding quality or research relevance. Both existing loader purposes rejected the unresolved draft. Pip dependency integrity, offline requirements dry run and Git whitespace checks passed. No Gemini requests or production Supabase writes were made.
+- **Next checkpoint** — Ask the owner to review the exact source manifest and confirm sufficient rights and attribution. Obtain independent explicit approvals for Supabase storage, Gemini embedding and generation under the applicable provider submission terms, and public supporting excerpts. Then implement and verify an approved-source replay for this corpus and obtain authorization for the bounded load and embedding run. A public launch remains a separate decision.

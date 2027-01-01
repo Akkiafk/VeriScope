@@ -15,6 +15,20 @@ The home page links to the evaluation dashboard and the playground availability 
 
 The target is a public, account-free playground with Dense, BM25 and Hybrid RRF retrieval, live Gemini answers and abstention, linked evidence, and retrieval and generation timings. The proposed first corpus is original VeriScope technical notes, pending exact-content and service-use approval. Five ACL editions are approved for local passage review only. The dashboard displays the existing synthetic evaluation results. [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL corpus rights review](docs/phase-6.3a-corpus-rights.md)
 
+## Original technical notes dry run
+
+The proposed launch corpus contains six original VeriScope technical notes. The [source manifest](corpora/veriscope-technical-notes/source-manifest.json) binds each document ID and version to the original Markdown and normalized source hashes. The notes are a local draft for owner review. The manifest records all three external-use approvals as false. This corpus contains no evaluation questions or gold evidence labels.
+
+Run the offline preview from the repository root with the project Python environment.
+
+```sh
+.venv/bin/python -m pipeline.notes_ingest \
+  --source-manifest corpora/veriscope-technical-notes/source-manifest.json \
+  --output data/processed/veriscope-technical-notes-v1-draft
+```
+
+The offline tool uses the existing section-aware chunker and writes the familiar `manifest.json`, `rights.json`, and `retrieval/chunks.jsonl` layout to the ignored output directory. An identical rerun can reuse the output. If inputs change, use an updated manifest and a new output directory. The draft is rejected by the database loader under the existing production and fixture purposes. Review the [recorded counts and approval gates](PROGRESS.md#phase-63b1--original-technical-notes-offline-dry-run) before an external use is proposed.
+
 ## QASPER source and attribution
 
 The candidate corpus is QASPER v0.3.0 from the Allen Institute for AI. Cite Pradeep Dasigi, Kyle Lo, Iz Beltagy, Arman Cohan, Noah A. Smith, and Matt Gardner, “A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers,” NAACL 2021. Ai2 lists QASPER under CC BY 4.0. Preserve supplied notices and indicate changes when sharing material covered by that license. [Dataset card](https://huggingface.co/datasets/allenai/qasper) · [Paper and citation](https://aclanthology.org/2021.naacl-main.365/) · [CC BY 4.0 terms](https://creativecommons.org/licenses/by/4.0/legalcode.en)
