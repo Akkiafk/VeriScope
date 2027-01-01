@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Strategy } from "../api/rag/retrieval.ts";
-import { QUESTION_EXAMPLES } from "./question-presets";
+import { PUBLIC_QUESTION_PRESETS, QUESTION_EXAMPLES } from "./question-presets";
 import { MAX_QUESTION_CHARS, questionProblem, requestAnswer, type Result } from "./rag-client";
 
 const strategies = {
@@ -110,6 +110,7 @@ export function Playground({ publicMode }: { publicMode: boolean }) {
   const [declarationError, setDeclarationError] = useState(false);
   const [submission, setSubmission] = useState<Submission>({ state: "idle" });
   const questionInput = useRef<HTMLTextAreaElement>(null);
+  const presetInput = useRef<HTMLSelectElement>(null);
   const inFlight = useRef(false);
   const loading = submission.state === "loading";
 
@@ -128,10 +129,12 @@ export function Playground({ publicMode }: { publicMode: boolean }) {
       professional: fields.has("professional"),
       mayShare: fields.has("mayShare"),
     } : undefined;
-    const problem = questionProblem(question, strategy, declarations);
+    const problem = publicMode && !question
+      ? "Choose an approved question."
+      : questionProblem(question, strategy, declarations);
     setValidation(problem);
     if (problem) {
-      questionInput.current?.focus();
+      (publicMode ? presetInput.current : questionInput.current)?.focus();
       return;
     }
     if (declarations && (!declarations.adult || !declarations.professional || !declarations.mayShare)) {
@@ -156,7 +159,20 @@ export function Playground({ publicMode }: { publicMode: boolean }) {
     <div className="playground-grid">
       <form className="panel playground-form" onSubmit={submit} noValidate>
         <label className="playground-label" htmlFor="question">Question</label>
-        <textarea
+        {publicMode ? <select
+          ref={presetInput}
+          id="question"
+          name="question"
+          required
+          disabled={loading}
+          value={question}
+          onChange={event => changeQuestion(event.target.value)}
+          aria-invalid={!!validation}
+          aria-describedby={validation ? "question-error" : undefined}
+        >
+          <option value="">Select a question</option>
+          {PUBLIC_QUESTION_PRESETS.map(preset => <option key={preset}>{preset}</option>)}
+        </select> : <textarea
           ref={questionInput}
           id="question"
           name="question"
@@ -168,10 +184,10 @@ export function Playground({ publicMode }: { publicMode: boolean }) {
           readOnly={loading}
           aria-invalid={!!validation}
           aria-describedby={validation ? "question-limit question-error" : "question-limit"}
-        />
+        />}
         <div className="playground-input-note">
           {validation && <p id="question-error" role="alert">{validation}</p>}
-          <span id="question-limit">{Array.from(question.trim()).length} / {MAX_QUESTION_CHARS}</span>
+          {!publicMode && <span id="question-limit">{Array.from(question.trim()).length} / {MAX_QUESTION_CHARS}</span>}
         </div>
         <fieldset disabled={loading} aria-describedby="strategy-help">
           <legend className="playground-label">Retrieval strategy</legend>
@@ -191,18 +207,18 @@ export function Playground({ publicMode }: { publicMode: boolean }) {
           onChange={() => setDeclarationError(false)}>
           <legend className="playground-label">Before you submit</legend>
           <p id="submission-policy">
-            Public queries are limited to India. Google Gemini receives your question and relevant excerpts.
-            Omit personal, sensitive, and confidential information. <Link href="/privacy">Privacy and submission policy</Link>
+            Public queries are limited to India. Google Gemini receives the selected question and relevant excerpts.{" "}
+            <Link href="/privacy">Privacy and submission policy</Link>
           </p>
           <label><input type="checkbox" name="adult" required /> I am at least 18 years old.</label>
           <label><input type="checkbox" name="professional" required /> I am using this demo for a professional purpose.</label>
-          <label><input type="checkbox" name="mayShare" required /> I have permission to share this question for the processing described.</label>
+          <label><input type="checkbox" name="mayShare" required /> I agree to submit this question under the submission policy.</label>
           {declarationError && <p id="declaration-error" role="alert">Confirm all three statements to submit a question.</p>}
         </fieldset>}
         <button className="button button-primary playground-submit" type="submit" disabled={loading}>
           {loading ? "Generating…" : "Generate answer"}
         </button>
-        <div className="playground-examples">
+        {!publicMode && <div className="playground-examples">
           <h2>Try a question</h2>
           <ul>
             {QUESTION_EXAMPLES.map(example => (
@@ -216,7 +232,7 @@ export function Playground({ publicMode }: { publicMode: boolean }) {
               </li>
             ))}
           </ul>
-        </div>
+        </div>}
       </form>
       <div className="playground-output">
         <p className="sr-only" role="status">

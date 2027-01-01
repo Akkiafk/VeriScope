@@ -1,8 +1,9 @@
 import { BodyLimitError, field, readBoundedJson } from "../gemini.ts";
 import { poolerConfig } from "../supabase.ts";
+import { PUBLIC_QUESTION_PRESETS } from "../../playground/question-presets.ts";
 import { openRagDatabase } from "./database.ts";
 import { ProviderError, gemini } from "./gemini.ts";
-import { hasPublicDeclarations, hasRestrictedContent } from "./public-submission.ts";
+import { hasPublicDeclarations } from "./public-submission.ts";
 import { queryRag } from "./query.ts";
 import { STRATEGIES, type Strategy } from "./retrieval.ts";
 
@@ -91,8 +92,9 @@ export async function handleRag(
   if (!query) return errorReply(400, "invalid_request");
   if (production) {
     if (!hasPublicDeclarations(field(payload, "declarations"))) return errorReply(403, "eligibility_required");
-    if (hasRestrictedContent(query.question)) return errorReply(400, "restricted_content");
   }
+  const question = production ? PUBLIC_QUESTION_PRESETS.find(preset => preset === query.question) : query.question;
+  if (question === undefined) return errorReply(400, "question_unavailable");
 
   const apiKey = env.GEMINI_API_KEY;
   const databaseUrl = env.SUPABASE_RAG_DB_URL;
@@ -109,7 +111,7 @@ export async function handleRag(
       const admitted = await db.admit();
       if (admitted === "quota_exhausted") return errorReply(429, "quota_exhausted");
       if (admitted !== "admitted") return errorReply(503, "unavailable");
-      const result = await queryRag(query.question, query.strategy, db, gemini(apiKey, deadline, services.send));
+      const result = await queryRag(question, query.strategy, db, gemini(apiKey, deadline, services.send));
       deadline.throwIfAborted();
       const body = JSON.stringify(result);
       if (Buffer.byteLength(body) > MAX_RESPONSE_BYTES) return errorReply(502, "invalid_response");
