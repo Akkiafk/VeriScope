@@ -15,7 +15,7 @@ export default function HomePage() {
         <p className="lede">VeriScope is a research-oriented retrieval-augmented generation system with grounded source citations and reproducible evaluation.</p>
         <div className="actions">
           <Link className="button button-primary" href="/evaluation">Explore evaluation <span aria-hidden="true">→</span></Link>
-          <Link className="button" href="/playground">Playground status</Link>
+          <Link className="button" href="/playground">Open playground</Link>
         </div>
       </section>
       <section className="home-section" aria-labelledby="pipeline">
@@ -43,7 +43,7 @@ export default function HomePage() {
           </article>
           <article className="panel">
             <h3>Research corpus and serving</h3>
-            <p>QASPER corpus clearance is pending. Research benchmark results and live public queries are unavailable. A recorded synthetic playground is planned for the next checkpoint.</p>
+            <p>The playground covers six original VeriScope technical notes. Live public queries and QASPER benchmark results remain unavailable.</p>
           </article>
         </div>
       </section>
