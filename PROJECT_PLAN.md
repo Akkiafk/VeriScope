@@ -8,7 +8,7 @@ Target January 2, 2027. Prioritize a functioning live demo and the existing eval
 
 ## MVP scope
 
-- Start with the six owner-approved original technical notes. Their offline production replay passed. Loading and embedding require separate run authorization. Clearly label the corpus in the playground. Five ACL proceedings editions are approved for local passage review only. QASPER remains a separate, blocked corpus.
+- Start with the six owner-approved original technical notes. Their offline production replay and bounded production load passed. The Supabase corpus contains six documents, 32 passages and 32 verified embeddings. Clearly label the corpus in the playground. Five ACL proceedings editions are approved for local passage review only. QASPER remains a separate, blocked corpus.
 - Implement baseline dense retrieval, BM25, and hybrid retrieval with Reciprocal Rank Fusion (RRF).
 - Generate grounded Gemini answers with citations and supporting passages. Abstain when evidence is insufficient.
 - Automate retrieval and generation evaluation separately. Compare configurations using reproducible, measured results on held-out data.
@@ -57,7 +57,7 @@ Phase 4 completed offline and bounded synthetic live verification. Generation qu
 
 Phase 5 completed the offline evaluation framework and verified the versioned result schema on live and mocked synthetic runs. The research benchmark remains blocked by corpus rights. [Phase 5 progress](PROGRESS.md#phase-5--automated-evaluation-framework)
 
-Phase 6.2 implements the product shell and static evaluation dashboard. Phase 6.3A reviewed the ACL candidates and runtime options. Phase 6.3B narrows the live MVP to one corpus and one Next.js route. B1 produced a reproducible offline draft of six technical notes with 32 passages. The owner approved the exact notes for storage, Gemini processing and attributed public excerpts under provider terms. The source-specific production replay passed offline. Production execution remains gated. [B1 verification](PROGRESS.md#phase-63b1--original-technical-notes-offline-dry-run) · [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL rights review](docs/phase-6.3a-corpus-rights.md)
+Phase 6.2 implements the product shell and static evaluation dashboard. Phase 6.3A reviewed the ACL candidates and runtime options. Phase 6.3B narrows the live MVP to one corpus and one Next.js route. B1 produced a reproducible offline draft of six technical notes with 32 passages. The owner approved the exact notes for storage, Gemini processing and attributed public excerpts under provider terms. The source-specific replay and owner-authorized production ingestion passed. Live inference remains gated on serving verification and separate approval. [B1 verification](PROGRESS.md#phase-63b1--original-technical-notes-offline-dry-run) · [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL rights review](docs/phase-6.3a-corpus-rights.md)
 
 ## Evaluation protocol
 

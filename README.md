@@ -13,7 +13,7 @@ The home page links to the evaluation dashboard and the playground availability 
 
 ## Live portfolio playground
 
-The target is a public, account-free playground with Dense, BM25 and Hybrid RRF retrieval, live Gemini answers and abstention, linked evidence, and retrieval and generation timings. The first corpus is the original VeriScope technical notes. The owner has approved the reviewed versions for three scoped uses. Production ingestion awaits run authorization. Five ACL editions are approved for local passage review only. The dashboard displays the existing synthetic evaluation results. [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL corpus rights review](docs/phase-6.3a-corpus-rights.md)
+The target is a public, account-free playground with Dense, BM25 and Hybrid RRF retrieval, live Gemini answers and abstention, linked evidence, and retrieval and generation timings. The first corpus is the original VeriScope technical notes. The owner has approved the reviewed versions for three scoped uses. The approved corpus is stored and indexed in Supabase. Public inference remains gated. Five ACL editions are approved for local passage review only. The dashboard displays the existing synthetic evaluation results. [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL corpus rights review](docs/phase-6.3a-corpus-rights.md)
 
 ## Original technical notes dry run
 
