@@ -1,0 +1,61 @@
+[
+  {
+    "id": "test-lexical",
+    "split": "test",
+    "question": "What is the settling period for the ZEPHYR-47 sensor?",
+    "paper_id": "synthetic-sensor",
+    "corpus_id": null,
+    "answerability": "answerable",
+    "references": ["Two minutes.", "2 minutes.", "A two-minute settling period."],
+    "gold": [
+      {
+        "document_id": "synthetic-sensor",
+        "paragraph": "The ZEPHYR-47 sensor requires a two-minute settling period before the pressure reading is recorded."
+      }
+    ]
+  },
+  {
+    "id": "test-multiple",
+    "split": "test",
+    "question": "For the ZEPHYR-47 sensor, give the settling period and the interval between logging pressure readings.",
+    "paper_id": null,
+    "corpus_id": null,
+    "answerability": "answerable",
+    "references": ["Two minutes to settle and five seconds between pressure readings.", "Two minutes and five seconds."],
+    "gold": [
+      {
+        "document_id": "synthetic-sensor",
+        "paragraph": "The ZEPHYR-47 sensor requires a two-minute settling period before the pressure reading is recorded."
+      },
+      {
+        "document_id": "synthetic-logging",
+        "paragraph": "The ZEPHYR-47 logs pressure readings every five seconds once calibration is complete."
+      }
+    ]
+  },
+  {
+    "id": "test-semantic",
+    "split": "test",
+    "question": "Which renovations improve house warmth?",
+    "paper_id": "synthetic-insulation",
+    "corpus_id": null,
+    "answerability": "answerable",
+    "references": ["Add fiberglass insulation and seal window gaps.", "Use fiberglass insulation and seal gaps around the windows."],
+    "gold": [
+      {
+        "document_id": "synthetic-insulation",
+        "paragraph": "Fiberglass insulation and sealed window gaps reduce heat loss from a dwelling during cold weather."
+      }
+    ]
+  },
+  {
+    "id": "test-unanswerable",
+    "split": "test",
+    "question": "How many years does the warranty cover the ZEPHYR-47 sensor?",
+    "paper_id": "synthetic-sensor",
+    "corpus_id": null,
+    "answerability": "unanswerable",
+    "references": [],
+    "gold": []
+  }
+]

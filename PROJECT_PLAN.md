@@ -43,8 +43,8 @@ The repository, local tools, and Gemini Developer API access from the local Pyth
 | 2 | QASPER ingestion and corpus storage | Verify distribution terms and paper-level rights before creating production artifacts or using external services. Record dataset version and split policy. Ingest a reproducible corpus with attributable paper and passage IDs. |
 | 3 | Offline retrieval | Implement dense, BM25, and hybrid RRF retrieval over a corpus-scoped candidate set. Verify all three strategies with synthetic fixtures. |
 | 4 | Grounded answer generation | Add an offline Python interface and CLI that retrieve evidence and generate citation-validated answers. Verify all strategies, insufficient evidence, and prompt injection with bounded synthetic live checks. |
-| 5 | Evaluation and dashboard | Run separate automated retrieval and generation evaluation on a rights-cleared corpus. Publish reproducible configuration comparisons and show metric definitions, configuration identifiers, split details, and sample counts. |
-| 6 | Public MVP | Deliver a research playground and verify it with the dashboard at the public Vercel URL. Exercise the main user journey, citation links, and failure handling. Confirm deployment checks, request limits, and quota safeguards. |
+| 5 | Automated evaluation framework | Deliver an offline runner, separate retrieval and generation metrics, explicit coverage and stable JSON exports. Verify against authorized synthetic fixtures. Run a research comparison when a rights-cleared corpus is available. |
+| 6 | Public MVP | Build the evaluation dashboard from versioned result JSON, deliver a research playground, and verify both at the public Vercel URL. Exercise the main user journey, citation links, and failure handling. Confirm deployment checks, request limits, and quota safeguards. |
 
 Phase 1.3 is complete. The owner verified production connectivity and diagnostic retirement, and the offline repository cleanup checks passed. The Phase 2.1 offline QASPER ingestion implementation is complete, independently reviewed, and accepted by the owner. Production corpus clearance remains blocked on source and provider rights, with zero papers cleared in the 30-candidate sample. Overall Phase 2 remains incomplete. Database and retrieval development can proceed independently using synthetic or explicitly authorized integration fixtures. Production indexing requires a rights-cleared corpus. Sustained quotas, cross-instance load, and public-serving safeguards remain open. [Phase 1.3 evidence](PROGRESS.md#phase-13--vercel-application-foundation-completed) · [Checkpoint 2.1 follow-up](PROGRESS.md#follow-up--local-audit-ingestion-and-rights-screening)
 
@@ -52,11 +52,13 @@ Checkpoints 2.2 through 2.4 are complete for storage, embedding, and offline ret
 
 Phase 4 completed offline and bounded synthetic live verification. Generation quality, citation support, and retrieval baselines on research papers remain evaluation work. [Phase 4 results](PROGRESS.md#phase-4--grounded-answer-generation)
 
+Phase 5 completed the offline evaluation framework and verified the versioned result schema on live and mocked synthetic runs. The research benchmark remains blocked by corpus rights, and the dashboard is a later checkpoint. [Phase 5 progress](PROGRESS.md#phase-5--automated-evaluation-framework)
+
 ## Evaluation protocol
 
 - Preserve QASPER's official paper-level assignments and verify overlap from the released records. Use train for implementation and debugging, validation for retrieval configuration selection and tuning, and test for final measurement after configurations are fixed.
 - Index paper text according to a documented corpus policy and exclude evaluation questions from the index. Supply evaluation questions as normal query inputs during evaluation. Keep held-out questions out of tuning. Keep reference answers and gold evidence annotations unavailable to the system under evaluation and use them only for scoring.
-- Measure retrieval against labeled evidence independently of the generator. Candidate metrics include Recall@k and MRR. Evaluate generation separately for answer quality, groundedness, and citation support using a documented scoring procedure.
+- Measure retrieval against labeled evidence independently of the generator. Report Recall@K, Precision@K, MRR@K, nDCG@K, and hit rate on a common scorable cohort. Evaluate generation with deterministic reference metrics and abstention counts. Report optional model judgments of correctness, groundedness, and citation support separately.
 - Fix configurations before held-out runs. Record corpus version, split IDs, model and retrieval settings, evaluation method, sample counts, and failures. Use shared questions and comparable settings when attributing differences to a configuration change.
 
 ## Key risks

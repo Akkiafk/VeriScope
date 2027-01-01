@@ -1,0 +1,6 @@
+{
+  "question_id": "dev-optics",
+  "unsupported": {"text": "The technician adjusts the primary mirror.", "citations": ["S1"]},
+  "incorrect_citation": {"text": "The technician adjusts the secondary mirror.", "citations": ["S2"]},
+  "missing_citation": {"text": "The technician adjusts the secondary mirror.", "citations": []}
+}

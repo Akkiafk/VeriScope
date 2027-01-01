@@ -393,3 +393,41 @@ Hybrid component ranks (dense, BM25) were (2, 1), (1, —), and (3, —) for the
 | BM25 combined injection | Answered | 30.717 | 915.232 | 946.384 | 217 / 66 / 283 |
 
 Thinking-token usage was unavailable on all five responses. These are single synthetic smoke measurements. The next checkpoint is separate retrieval and generation evaluation after sourcing an eligible research corpus and fixing development and held-out splits. Exact reference validation covers citation identity. Claim support, broader prompt-injection resistance, research answer quality, corpus-scale performance and public-serving safeguards remain open.
+
+## Phase 5 — Automated evaluation framework
+
+| Completion item | Status |
+| --- | --- |
+| Implementation | Complete. Versioned local scoring records, QASPER JSONL adapter, passage alignment, separate retrieval and answer evaluation, optional judge, bounded CLI and sanitized JSON export. |
+| Synthetic verification | Passed with a mocked provider on disposable PostgreSQL and with live Gemini and Supabase. Both live runs verified production-view exclusion and rollback in a separate transaction. |
+| Research benchmark | Pending. QASPER corpus rights clearance and a fixed research evaluation configuration are required. |
+| Evaluation dashboard | Scheduled for the next phase. |
+
+Started from clean `main` at `73c1082c908006938cf6a15c7a334b1ba37df631`, which matched live `origin/main`. The offline suite used PostgreSQL 17.12 with pgvector 0.8.2 and a private Unix socket. All 290 Python tests passed, including 39 Phase 5 cases. All 57 web tests passed, along with ESLint, TypeScript checking, the webpack production build, Python compilation and dependency integrity, and Git whitespace checks. Node emitted its existing module-type warning during the web tests. [Commands and metrics](README.md#offline-evaluation) · [ADR-016](DECISIONS.md#adr-016--offline-evaluation-protocol-and-result-schema)
+
+### Live synthetic comparison
+
+The held-out run `70f1212d-a0a5-48a3-890d-01ab51e585bb` evaluated four original questions on five passages using Gemini Embedding 2 at 768 dimensions and Gemini 3.5 Flash-Lite. All three answerable questions mapped to gold and scored in every strategy for K values 1, 3, 5 and 10. The unanswerable question contributed to abstention evaluation. All 12 answer executions completed. Ranking and generation used the existing defaults. Dense computed query embeddings and hybrid reused them.
+
+| Strategy | Recall@1 | Recall@3 | Precision@3 | MRR@3 | nDCG@3 | Hit rate@3 | Retrieval p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dense | 0.833 | 1.000 | 0.444 | 1.000 | 1.000 | 1.000 | 963.298 |
+| BM25 | 0.500 | 0.667 | 0.333 | 0.667 | 0.667 | 0.667 | 144.604 |
+| Hybrid RRF | 0.500 | 1.000 | 0.444 | 0.833 | 0.877 | 1.000 | 257.169 |
+
+| Strategy | Exact match | Token F1 | Abstention accuracy | Precision | Recall | F1 | TP / FP / TN / FN |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Dense | 0.000 | 0.397 | 1.000 | 1.000 | 1.000 | 1.000 | 1 / 0 / 3 / 0 |
+| BM25 | 0.000 | 0.252 | 0.750 | 0.500 | 1.000 | 0.667 | 1 / 1 / 2 / 0 |
+| Hybrid RRF | 0.000 | 0.402 | 1.000 | 1.000 | 1.000 | 1.000 | 1 / 0 / 3 / 0 |
+
+Answer text metrics covered three questions per strategy. Abstention covered four questions per strategy. BM25 missed the semantic question and had a false-abstention rate of 1/3. All strategies abstained on the unanswerable question. Local citation references resolved for all eight answered outputs. Held-out judging was disabled. In the separate development run `e13063e8-7e11-425a-8593-f06cef8e4dcc`, the live judge returned correctness, groundedness and citation support of 1.0 for one BM25 answer. These judgments are model assessments of one synthetic case. Strict exact match and token F1 measure lexical agreement, which penalizes wording differences.
+
+| Run | Document embeddings | Query embeddings | Generation | Judge | Total requests | Retries / failed attempts | Reported prompt / output / total tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| Live held-out | 5 | 4 | 12 | 0 | 21 | 0 / 0 | 3,575 / 746 / 4,321 |
+| Live dev judge | 5 | 0 | 1 | 2 | 8 | 0 / 0 | 882 / 85 / 967 |
+
+The two live runs shared an allocated ceiling of 30 attempts (22 and 8) and used 29. The caps stayed within the project's recorded free-tier request limits. There were no quota responses. Embedding and thinking token counts were unavailable. Supabase reported zero fixture rows in the production view in both runs. Each rollback removed one corpus, five documents and five chunks, confirmed by read-only queries. The mocked held-out fixture produced the same retrieval macro scores at all four K values. Its scripted answers produced exact match and token F1 of 1.000 for dense and hybrid and 0.667 for BM25.
+
+Artifacts are local at `data/processed/evaluation/phase5-synthetic-live.json`, `data/processed/evaluation/phase5-judge-live.json`, and `data/processed/evaluation/phase5-synthetic-mocked.json`. The next checkpoint is a dashboard that consumes schema version 1, shows coverage and visually identifies synthetic artifacts. Research score publication remains gated on corpus clearance, frozen settings and held-out evaluation.

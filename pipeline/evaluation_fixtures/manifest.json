@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "veriscope-evaluation-fixture",
+  "version": "1",
+  "kind": "synthetic",
+  "source": "veriscope/original-evaluation-fixture-v1",
+  "authorization": "original_synthetic"
+}

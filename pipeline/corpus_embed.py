@@ -95,10 +95,20 @@ class RequestBudget:
     limit: int
     latency_ms: list[int] = field(default_factory=list)
     attempts: int = 0
+    retries: int = 0
+    failed_attempts: int = 0
+    shared: "RequestBudget | None" = None
+
+    @property
+    def remaining(self) -> int:
+        remaining = self.limit - self.attempts
+        return min(remaining, self.shared.remaining) if self.shared is not None else remaining
 
     def consume(self) -> None:
-        if self.attempts >= self.limit:
+        if self.remaining <= 0:
             raise BudgetExhausted("The request budget was exhausted. Resume with a new budget.")
+        if self.shared is not None:
+            self.shared.consume()
         self.attempts += 1
 
 
@@ -106,11 +116,15 @@ async def gemini_request[T](send: Callable[[], Awaitable[T]], budget: RequestBud
     """Apply the shared timeout, transient retry policy and per-attempt budget."""
     for attempt in range(MAX_ATTEMPTS):
         budget.consume()
+        budget.retries += int(attempt > 0)
         started = perf_counter()
         delay = 2 ** attempt
+        succeeded = False
         try:
             async with asyncio.timeout(TIMEOUT_SECONDS):
-                return await send()
+                result = await send()
+            succeeded = True
+            return result
         except errors.APIError as error:
             if error.code not in TRANSIENT_CODES:
                 raise GeminiRequestError(f"Gemini rejected the {operation} request.") from None
@@ -120,16 +134,19 @@ async def gemini_request[T](send: Callable[[], Awaitable[T]], budget: RequestBud
         except (httpx2.RequestError, OSError, ValueError):
             raise GeminiRequestError("Gemini transport or SDK failure.") from None
         finally:
+            budget.failed_attempts += int(not succeeded)
             budget.latency_ms.append(round((perf_counter() - started) * 1000))
         if attempt + 1 == MAX_ATTEMPTS or delay > MAX_RETRY_WAIT:
             raise GeminiRequestError("Gemini remained unavailable or rate-limited. Resume later.")
-        if budget.attempts == budget.limit:
+        if budget.remaining <= 0:
             raise BudgetExhausted("The request budget was exhausted. Resume with a new budget.")
         await asyncio.sleep(delay)
     raise AssertionError("Unreachable retry state")
 
 
-async def embed(models, prompt: str, budget: RequestBudget) -> list[float]:
+async def embed(
+    models, prompt: str, budget: RequestBudget, *, on_tokens: Callable[[int | None], None] | None = None,
+) -> list[float]:
     check_input_size(prompt)
     try:
         result = await gemini_request(
@@ -144,6 +161,8 @@ async def embed(models, prompt: str, budget: RequestBudget) -> list[float]:
     if not result.embeddings or len(result.embeddings) != 1:
         raise EmbeddingError("Expected one embedding for one input.")
     embedding = result.embeddings[0]
+    if on_tokens is not None:
+        on_tokens(embedding.statistics.token_count if embedding.statistics else None)
     if embedding.statistics and embedding.statistics.truncated:
         raise EmbeddingError("Gemini truncated the embedding input.")
     return validate_vector(embedding.values or [])

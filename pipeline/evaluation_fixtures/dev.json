@@ -1,0 +1,17 @@
+[
+  {
+    "id": "dev-optics",
+    "split": "dev",
+    "question": "Which mirror does the technician adjust during telescope alignment?",
+    "paper_id": "synthetic-optics",
+    "corpus_id": null,
+    "answerability": "answerable",
+    "references": ["The secondary mirror.", "Secondary mirror"],
+    "gold": [
+      {
+        "document_id": "synthetic-optics",
+        "paragraph": "A technician adjusts the secondary mirror until the star image is centered in the eyepiece."
+      }
+    ]
+  }
+]

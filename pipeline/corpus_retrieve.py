@@ -171,7 +171,7 @@ def elapsed(started: float) -> float:
     return round((perf_counter() - started) * 1_000, 3)
 
 
-async def retrieve_snapshot(cursor, query, corpus_id, strategy, config, source, models, budget) -> dict:
+async def retrieve_snapshot(cursor, query, corpus_id, strategy, config, source, models, budget, *, query_embedder=None) -> dict:
     """Run a validated request inside the caller's consistent, corpus-scoped snapshot."""
     started = perf_counter()
     latency = dict.fromkeys(("query_embedding_ms", "database_search_ms", "bm25_scoring_ms", "fusion_ms"))
@@ -189,10 +189,14 @@ async def retrieve_snapshot(cursor, query, corpus_id, strategy, config, source, 
         db_ms = (perf_counter() - db_started) * 1_000
         dense, bm25 = [], []
         if strategy != "bm25" and has_passages:
-            if models is None or budget is None:
-                raise RetrievalError("Dense retrieval requires an embedding provider and request budget.")
             stage = perf_counter()
-            vector = await embed(models, QUERY_TEMPLATE.format(content=query), budget)
+            prompt = QUERY_TEMPLATE.format(content=query)
+            if query_embedder is not None:
+                vector = await query_embedder(prompt)
+            else:
+                if models is None or budget is None:
+                    raise RetrievalError("Dense retrieval requires an embedding provider and request budget.")
+                vector = await embed(models, prompt, budget)
             latency["query_embedding_ms"] = elapsed(stage)
             stage = perf_counter()
             dense = dense_search(cursor, source, params, vector, depth)

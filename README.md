@@ -158,3 +158,63 @@ The owner-only live verifier uses a fixed original synthetic passage. The verifi
 export PGSSLROOTCERT="$HOME/.config/veriscope/supabase-ca.crt"
 .venv/bin/python -m pipeline.grounded_verify --project-ref "$VERISCOPE_PROJECT_REF"
 ```
+
+## Offline evaluation
+
+Phase 5 uses `pipeline.evaluate.run_evaluation(connection, dataset, config, models=..., provider_mode=...)` and the CLI below. Runs use one corpus-scoped, repeatable-read snapshot. Dense cosine, BM25, and hybrid RRF use the same eligible passages and the existing scoring algorithms. The default retrieval configuration is BM25 `k1=1.5` and `b=0.75`, RRF `k=60` and 50 candidates per component, and `K=1,3,5,10`. Each strategy ranks once per question at the largest required depth. Dense and hybrid share one query embedding per distinct question. Record whether embedding work was reused when comparing latency. Generation uses the first 10 ranks, a 24,000-byte evidence budget, and the existing Gemini 3.5 Flash-Lite defaults, including temperature zero and the 1,024-token output cap. A fixed configuration makes the experiment reproducible. Remote responses can vary between runs.
+
+### Run an authorized synthetic evaluation
+
+Set `VERISCOPE_PROJECT_REF` to the intended Supabase project reference. The runner uses the configured owner session pooler with `verify-full`, the dashboard CA and the dedicated project's Gemini key. Check remaining project quota before running. The fixture uses five original passages and a fresh `fixture-` corpus ID, verifies zero production-view rows, and checks absence after rolling back. The default is retrieval only. This command evaluates all three strategies end to end with a shared cap of 22 attempts, including retries.
+
+```sh
+export PGSSLROOTCERT="$HOME/.config/veriscope/supabase-ca.crt"
+.venv/bin/python -m pipeline.evaluate \
+  --project-ref "$VERISCOPE_PROJECT_REF" --corpus-id "fixture-phase5-$(date +%s)" \
+  --split test --strategies dense bm25 hybrid --k 1 3 5 10 --generation \
+  --request-budget 22 --embedding-budget 10 --generation-budget 12 \
+  --output data/processed/evaluation/phase5-synthetic-live.json
+```
+
+For a separate judge smoke check on the development split, budget for indexing, generation and two judge calls. The example below allows up to eight attempts. Use `--max-questions` to evaluate a prefix of the selected split in question-ID order. Use `--candidate-depth`, `--k1`, `--b`, and `--rrf-k` for development experiments and freeze them before running the test split.
+
+```sh
+.venv/bin/python -m pipeline.evaluate \
+  --project-ref "$VERISCOPE_PROJECT_REF" --corpus-id "fixture-phase5-judge-$(date +%s)" \
+  --split dev --strategies bm25 --generation --judge \
+  --request-budget 8 --embedding-budget 5 --generation-budget 3 \
+  --output data/processed/evaluation/phase5-judge-live.json
+```
+
+Owner-reviewed QASPER scoring can use the existing local JSONL export with `--dataset FILE --qasper-jsonl`. Supply the matching production-eligible corpus ID and `--authorize-research` after confirming authorization and the fixed experimental configuration. Research judging also requires `--authorize-judge-references` to send references to Gemini in the correctness call. QASPER clearance remains open. The evaluator reads local files and uses an explicitly selected database corpus. [Phase 5 results](PROGRESS.md#phase-5--automated-evaluation-framework)
+
+### Dataset contract and evidence alignment
+
+The native JSON object uses `schema_version: 1`, stable `id`, `version` and provenance `source` identifiers, `kind` (`synthetic` or `research`), `authorization` (`original_synthetic` for synthetic, `owner_reviewed` or `unreviewed` for research), and `questions`. Each record carries a unique `id`, `split` (`train`, `dev`, or `test`), `question`, nullable `paper_id` and `corpus_id`, `answerability` (`answerable`, `unanswerable`, or `ambiguous`), a list of acceptable `references`, and a list of `gold` refs. Each ref specifies a `document_id` with either a stored `chunk_id` or an exact source `paragraph`. Unanswerable records have empty references and evidence. See the bundled [development](pipeline/evaluation_fixtures/dev.json) and [held-out](pipeline/evaluation_fixtures/test.json) examples.
+
+The QASPER adapter reads the existing `paper_id`, `split`, and `qa` wrapper. It keeps answerable annotators' yes/no, free-form, or joined extractive answers and the union of their evidence paragraphs. Conflicting answerability annotations become `ambiguous`. The native loader rejects duplicate IDs and document overlap among loaded splits. QASPER scoring against PostgreSQL also checks selected paper assignments against the stored corpus. A split exported on its own has no other scoring files available for cross-file validation. Keep development and held-out exports separate, and use the ingestion split checks.
+
+The evaluator reconstructs source paragraphs from stored character spans, joins the chunker's slices by offset, and matches paragraph text with NFKC and whitespace normalization within a named document. All chunks overlapping a unique match are relevant. Repeated matches inside the same document are `ambiguous`. Unmatched references, including non-text evidence, are `unmapped`. A question with any failed reference mapping is excluded from retrieval scoring and reported by ID. Alignment uses every passage in the authorized corpus snapshot, so a gold chunk with a missing eligible vector remains in the recall denominator. Only the question enters retrieval. Generation receives the question and passages retrieved and packed by the existing grounding code. Source text in retrieved passages can overlap gold evidence. The scorer's labels and references stay outside retrieval, indexing and generation.
+
+### Metrics and coverage
+
+- **Retrieval.** Given binary relevance, Recall@K divides the number of distinct relevant hits by the number of gold chunks. Precision@K divides hits by K, including missing ranks. MRR@K is the reciprocal of the first relevant rank or zero. nDCG@K divides the sum of `1/log2(rank + 1)` at relevant ranks by the same sum at the first `min(K, gold chunks)` ranks. Hit rate@K is one for any hit and zero otherwise. A repeated chunk counts only at its first rank and later occurrences occupy their original positions. Empty relevance is unavailable. Per-question scores use successful rankings on answerable questions whose gold refs all map. The primary macro averages weight questions equally and use the intersection of scorable questions across all selected strategies. The report counts eligible and scored questions and lists comparison exclusions.
+- **Answer text.** Normalize Unicode with NFKC and case folding, tokenize alphanumeric runs, and drop English articles. Exact match compares token sequences. Token F1 uses multiset overlap and computes twice the overlap divided by the sum of prediction and reference token counts. Take the maximum of each metric independently over usable references. Successful abstentions on answerable cases score zero against usable references. Execution failures and empty normalized reference sets have unavailable scores. Abstractive paraphrases, numeric variants and different wording can score low despite equivalent meaning.
+- **Abstention.** Unanswerable is the positive class. TP is an abstention on an unanswerable question, FP an abstention on an answerable question, TN an answer on an answerable question, and FN an answer on an unanswerable question. Accuracy is `(TP+TN)/(TP+TN+FP+FN)`, precision `TP/(TP+FP)`, recall `TP/(TP+FN)` and F1 `2TP/(2TP+FP+FN)`. False abstention is `FP/(FP+TN)`. Unanswerable answering rate is `FN/(TP+FN)`. Zero denominators are `null`. Confusion counts use completed answer or abstention responses, including a successful retrieval with no evidence fitting the budget. Retrieval, provider and validation failures stay outside the confusion matrix and lower reported coverage. Ambiguous answerability is excluded from label-dependent scores.
+- **Judging.** The optional `veriscope-judge-v1` rubric scores correctness against acceptable references as incorrect, partial, or correct. A separate call scores each claim's groundedness against the actual packed evidence and citation support against its cited subset. These verdicts are unsupported, partial, or supported. All three use 0, 0.5 and 1 respectively. Support averages claims within each answer, then averages available answers. The export reports judge statuses, available samples, and unsupported and partially supported claim counts. A separate system instruction treats all JSON fields as untrusted data, and the scorer validates completed response types, exact fields and verdict counts. Local citation reference checks report missing or invalid references independently. Judge verdicts are model assessments and can be sensitive to wording, prompt injection, and model bias. Disabled judging leaves its scores unavailable.
+
+### Result JSON and dashboard integration
+
+The versioned result object uses `schema_version: 1`. Its top-level fields include `run_id`, `timestamp_utc`, `git`, `status`, `provider_mode`, `dataset`, `corpus`, `configuration`, `fixture`, `questions`, `aggregate`, `provider`, and `runtime_ms`. Use `dataset.kind` and `provider_mode` to distinguish synthetic or research datasets and live or mocked providers. Dataset SHA-256 hashes canonical scoring records sorted by ID. Corpus metadata includes the stored manifest digest and a separate hash of eligible passage IDs and source content hashes. Remote vector values can vary.
+
+- Join questions by `questions[].id` and then by strategy name. Use each strategy's `retrieval.matches` for ranked passage IDs, scores, and optional hybrid component ranks. Gold mapping statuses and passage IDs are in `questions[].gold`.
+- Read comparisons at `aggregate.strategies[STRATEGY].retrieval.macro["K"]`. In generation mode read the sibling `generation` object for answer metrics, abstention, citation reference counts and judge results. A retrieval-only arm has a null generation result. A generation arm skipped after a retrieval failure carries `status: "retrieval_failed"` and its scoring eligibility. Use coverage and statuses alongside scores.
+- Latencies use milliseconds. A latency summary gives count, mean, median and nearest-rank p95. Retrieval and generation timings omit CLI startup. Generation timing includes context packing and response validation and excludes judging. The report includes per-attempt latency and actual attempts, retries and failed attempts per provider stage. Token fields give observed totals and counts of reporting responses. Tokens from responses without usage remain unavailable. Fixture indexing and judging both count toward provider limits.
+- A run is `completed`, `completed_with_failures`, or `failed`. The latter provides `failure_stage` where available. The CLI writes the result atomically and exits nonzero for failures. Null metrics remain unavailable, including on empty samples. The report stores IDs, metadata and scores, with question text, reference answers, evidence text, generated prose and credentials omitted. Review dataset and corpus identifiers before publishing research artifacts.
+
+Reproduce the offline synthetic comparison using the disposable local PostgreSQL setup described above. The provider is mocked and the fixture is rolled back.
+
+```sh
+VERISCOPE_EVALUATION_TEST_OUTPUT=data/processed/evaluation/phase5-synthetic-mocked.json \
+  .venv/bin/python -m pytest -q pipeline/tests/test_evaluation.py -k end_to_end_three_strategies
+```

@@ -17,7 +17,8 @@ from google.genai import types
 from psycopg import Error
 
 from pipeline.corpus_embed import (
-    MAX_ATTEMPTS, EmbeddingError, RequestBudget, connection_config, gemini_request, open_database, read_api_key,
+    MAX_ATTEMPTS, BudgetExhausted, EmbeddingError, RequestBudget, connection_config, gemini_request, open_database,
+    read_api_key,
 )
 from pipeline.corpus_retrieve import STRATEGIES, RetrievalConfig, RetrievalError, elapsed, retrieve, validate_request
 from pipeline.gemini_diagnostic import GENERATION_MODELS, gemini_http_options
@@ -117,6 +118,30 @@ class ContextBudgetError(ValueError):
 class ResponseError(ValueError):
     """The provider response cannot be used as an answer."""
 
+    def __init__(self, message: str, *, missing: int = 0, invalid: int = 0):
+        super().__init__(message)
+        self.missing = missing
+        self.invalid = invalid
+
+
+@dataclass(frozen=True)
+class Claim:
+    text: str
+    labels: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Generation:
+    status: Literal["answered", "insufficient_evidence", "provider_error", "validation_error"]
+    answer: str | None = None
+    citations: tuple[Citation, ...] = ()
+    claims: tuple[Claim, ...] = ()
+    usage: TokenUsage | None = None
+    missing_citations: int | None = None
+    invalid_citations: int | None = None
+    latency_ms: float | None = None
+    failure_reason: str | None = None
+
 
 def compact_json(value) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
@@ -161,9 +186,9 @@ def unique_object(pairs: list[tuple[str, object]]) -> dict:
     return result
 
 
-def parse_answer(
+def parse_claims(
     response: types.GenerateContentResponse, context: dict[str, Citation],
-) -> tuple[Literal["answered", "insufficient_evidence"], str, tuple[Citation, ...]]:
+) -> tuple[Literal["answered", "insufficient_evidence"], tuple[Claim, ...]]:
     candidates = response.candidates or []
     if len(candidates) != 1 or candidates[0].finish_reason != types.FinishReason.STOP:
         raise ResponseError("Expected one completed candidate.")
@@ -177,27 +202,45 @@ def parse_answer(
     if not isinstance(claims, list):
         raise ResponseError("Expected a list of claims.")
     if status == "insufficient_evidence" and not claims:
-        return "insufficient_evidence", ABSTENTION, ()
+        return "insufficient_evidence", ()
     if status != "answered" or not claims:
         raise ResponseError("Expected an abstention or cited claims.")
-    lines = []
-    resolved = {}
+    parsed = []
+    missing = invalid = 0
     for claim in claims:
-        if not isinstance(claim, dict) or claim.keys() != {"text", "citations"}:
+        if not isinstance(claim, dict) or "text" not in claim or claim.keys() - {"text", "citations"}:
             raise ResponseError("Expected the claim JSON fields.")
-        text, labels = claim["text"], claim["citations"]
+        text, labels = claim["text"], claim.get("citations", [])
         if not isinstance(text, str) or not text.strip() or re.search(r"\[\s*S\d", text, re.IGNORECASE):
             raise ResponseError("Expected nonempty claim text without citation markers.")
         if any(not char.isprintable() and char not in "\t\n\r" for char in text):
             raise ResponseError("Invalid control character in claim text.")
-        if not isinstance(labels, list) or not labels or any(
+        if isinstance(labels, list) and not labels:
+            missing += 1
+        elif not isinstance(labels, list) or any(
             not isinstance(label, str) or label not in context for label in labels
         ):
-            raise ResponseError("Every claim requires known context labels.")
-        for label in labels:
-            resolved[label] = context[label]
-        lines.append(f"{text.strip()} " + " ".join(f"[{label}]" for label in dict.fromkeys(labels)))
-    return "answered", "\n".join(lines), tuple(resolved.values())
+            invalid += 1
+        else:
+            parsed.append(Claim(text.strip(), tuple(dict.fromkeys(labels))))
+    if missing or invalid:
+        raise ResponseError("Every claim requires known context labels.", missing=missing, invalid=invalid)
+    return "answered", tuple(parsed)
+
+
+def render_claims(claims: tuple[Claim, ...], context: dict[str, Citation]) -> tuple[str, tuple[Citation, ...]]:
+    if not claims:
+        return ABSTENTION, ()
+    lines = [claim.text + " " + " ".join(f"[{label}]" for label in claim.labels) for claim in claims]
+    labels = dict.fromkeys(label for claim in claims for label in claim.labels)
+    return "\n".join(lines), tuple(context[label] for label in labels)
+
+
+def parse_answer(
+    response: types.GenerateContentResponse, context: dict[str, Citation],
+) -> tuple[Literal["answered", "insufficient_evidence"], str, tuple[Citation, ...]]:
+    status, claims = parse_claims(response, context)
+    return status, *render_claims(claims, context)
 
 
 def token_usage(response: types.GenerateContentResponse) -> TokenUsage | None:
@@ -207,6 +250,46 @@ def token_usage(response: types.GenerateContentResponse) -> TokenUsage | None:
     return TokenUsage(
         usage.prompt_token_count, usage.candidates_token_count, usage.total_token_count, usage.thoughts_token_count,
     )
+
+
+async def generate_from_context(
+    question: str, evidence: str, context: dict[str, Citation], *, models,
+    budget: RequestBudget, model: str = MODEL,
+) -> Generation:
+    """Use the same packed evidence and claim validation for answers and evaluation."""
+    if not context:
+        return Generation("insufficient_evidence", ABSTENTION)
+    contents = '{"question":' + compact_json(question) + ',"evidence":' + evidence + "}"
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_INSTRUCTION, temperature=0, max_output_tokens=MAX_OUTPUT_TOKENS,
+        response_mime_type="application/json", response_json_schema=RESPONSE_SCHEMA,
+    )
+    stage = perf_counter()
+    try:
+        response = await gemini_request(
+            lambda: models.generate_content(model=model, contents=contents, config=config),
+            budget, operation="generation",
+        )
+    except BudgetExhausted:
+        return Generation("provider_error", latency_ms=elapsed(stage), failure_reason="request_budget_exhausted")
+    except Exception:
+        # SDK and transport exceptions can contain request details.
+        return Generation("provider_error", latency_ms=elapsed(stage))
+    latency_ms = elapsed(stage)
+    usage = token_usage(response)
+    try:
+        status, claims = parse_claims(response, context)
+    except ResponseError as error:
+        citation_error = bool(error.missing or error.invalid)
+        return Generation(
+            "validation_error", usage=usage, latency_ms=latency_ms,
+            missing_citations=error.missing if citation_error else None,
+            invalid_citations=error.invalid if citation_error else None,
+        )
+    except (ValueError, RecursionError):
+        return Generation("validation_error", usage=usage, latency_ms=latency_ms)
+    answer, citations = render_claims(claims, context)
+    return Generation(status, answer, citations, claims, usage, 0 if claims else None, 0 if claims else None, latency_ms)
 
 
 async def _answer_from_retrieval(
@@ -241,30 +324,9 @@ async def _answer_from_retrieval(
         return result("retrieval_error")
     evidence, context = build_context(matches, context_bytes)
     included = len(context)
-    if not context:
-        return result("insufficient_evidence", ABSTENTION)
-
-    contents = '{"question":' + compact_json(question) + ',"evidence":' + evidence + "}"
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION, temperature=0, max_output_tokens=MAX_OUTPUT_TOKENS,
-        response_mime_type="application/json", response_json_schema=RESPONSE_SCHEMA,
-    )
-    stage = perf_counter()
-    try:
-        response = await gemini_request(
-            lambda: models.generate_content(model=MODEL, contents=contents, config=config),
-            generation_budget, operation="generation",
-        )
-    except Exception:
-        # SDK and transport exceptions can contain request details.
-        generation_ms = elapsed(stage)
-        return result("provider_error")
-    generation_ms = elapsed(stage)
-    usage = token_usage(response)
-    try:
-        return result(*parse_answer(response, context))
-    except (ValueError, RecursionError):
-        return result("validation_error")
+    generated = await generate_from_context(question, evidence, context, models=models, budget=generation_budget)
+    generation_ms, usage = generated.latency_ms, generated.usage
+    return result(generated.status, generated.answer, generated.citations)
 
 
 async def answer(
