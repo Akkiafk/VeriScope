@@ -1,4 +1,4 @@
-"""Build a local, unresolved preview of the original VeriScope technical notes."""
+"""Build local artifacts for the original VeriScope technical notes."""
 
 import argparse
 from io import BytesIO
@@ -25,6 +25,9 @@ NO_APPROVALS = dict.fromkeys(CLEARED_USES, False)
 MAX_SOURCE_BYTES = 65_536
 MAX_DOCUMENTS = 20
 MAX_CHUNKS = 50
+APPROVAL_SHA256 = "0c0015a7807ca3a3cf84069f2ba4ab6d8a516fdd13ce80b955b8959992a50485"
+REPOSITORY_URL = "https://github.com/Akkiafk/VeriScope/blob"
+SOURCE_PATH = f"corpora/{SOURCE_KIND}"
 
 
 def read_source(path: Path) -> bytes:
@@ -66,8 +69,8 @@ def parse_note(data: bytes, document_id: str, title: str) -> Paper:
     return Paper(document_id, "technical-notes", title, "", tuple(sections))
 
 
-def rights_record(paper: Paper) -> dict:
-    return {
+def rights_record(paper: Paper, approval: dict | None) -> dict:
+    record = {
         "paper_id": paper.paper_id,
         "split": paper.split,
         "status": "unresolved",
@@ -82,10 +85,31 @@ def rights_record(paper: Paper) -> dict:
         "approved_uses": NO_APPROVALS.copy(),
         "attribution": "VeriScope technical notes, original project material, version 1.0.0.",
     }
+    if approval is not None:
+        record.update(
+            status="cleared",
+            source_url=f"{REPOSITORY_URL}/{approval['source_commit']}/{SOURCE_PATH}/{paper.paper_id}.md",
+            license_id="veriscope-owner-authorization-v1",
+            license_url=f"{REPOSITORY_URL}/main/{SOURCE_PATH}/owner-authorization.json",
+            verified_on=approval["authorized_on"],
+            approved_uses={use: approval["authorized_uses"][use]["approved"] for use in CLEARED_USES},
+        )
+    return record
 
 
-def build_preview(manifest_path: Path) -> tuple[dict[str, bytes], dict]:
+def reviewed_approval(receipt: bytes, manifest_sha256: str) -> dict:
+    if digest(receipt) != APPROVAL_SHA256:
+        raise QasperError("Expected the recorded owner authorization for notes v1")
+    approval = load_json(BytesIO(receipt))
+    if approval["source_manifest_sha256"] != manifest_sha256:
+        raise QasperError("The source manifest differs from the owner-reviewed version")
+    return approval
+
+
+def build_preview(manifest_path: Path, *, authorization: bytes | None = None) -> tuple[dict[str, bytes], dict]:
     manifest_bytes = read_source(manifest_path)
+    manifest_sha256 = digest(manifest_bytes)
+    approval = reviewed_approval(authorization, manifest_sha256) if authorization is not None else None
     manifest = load_json(BytesIO(manifest_bytes))
     if (
         not isinstance(manifest, dict)
@@ -129,7 +153,7 @@ def build_preview(manifest_path: Path) -> tuple[dict[str, bytes], dict]:
     chunks, records = [], []
     summaries = {}
     for document_id, paper in sorted(notes.items()):
-        record = rights_record(paper)
+        record = rights_record(paper, approval)
         passages = list(chunk_paper(paper, record, CONFIG, dataset_version=CORPUS_ID))
         records.append(record)
         chunks.extend(passages)
@@ -146,8 +170,9 @@ def build_preview(manifest_path: Path) -> tuple[dict[str, bytes], dict]:
         "source_kind": SOURCE_KIND,
         "corpus_id": CORPUS_ID,
         "dataset_version": CORPUS_ID,
-        "validation_status": "offline-preview-unresolved",
-        "source_manifest_sha256": digest(manifest_bytes),
+        "validation_status": "offline-preview-unresolved" if approval is None else "approved-source-replay",
+        "source_manifest_sha256": manifest_sha256,
+        **({"owner_clearance_sha256": APPROVAL_SHA256} if approval is not None else {}),
         "archives_sha256": {},
         "chunker": {"version": CHUNKER_VERSION, "target_words": CONFIG.target_words, "overlap_words": CONFIG.overlap_words},
         "selected_paper_ids": {"technical-notes": sorted(notes)},
@@ -158,13 +183,15 @@ def build_preview(manifest_path: Path) -> tuple[dict[str, bytes], dict]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-manifest", type=Path, required=True)
+    parser.add_argument("--authorization", type=Path, help="Recorded owner authorization for the exact notes v1")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        artifacts, report = build_preview(args.source_manifest)
+        authorization = read_source(args.authorization) if args.authorization else None
+        artifacts, report = build_preview(args.source_manifest, authorization=authorization)
         write_artifacts(args.output, artifacts)
     except (OSError, UnicodeError, QasperError) as exc:
-        print(f"Notes preview rejected: {exc}", file=sys.stderr)
+        print(f"Notes build rejected: {exc}", file=sys.stderr)
         return 1
     sys.stdout.buffer.write(json_bytes(report))
     return 0

@@ -12,7 +12,7 @@ from psycopg.types.json import Jsonb
 import pytest
 
 from pipeline.corpus_embed import DOCUMENT_CONFIG, DOCUMENT_TEMPLATE, MODEL, check_input_size
-from pipeline.corpus_persist import ArtifactError, load_corpus, validated_bundle
+from pipeline.corpus_persist import DOCUMENT_COLUMNS, ArtifactError, load_corpus, persist_rows, validated_bundle
 from pipeline.corpus_retrieve import PASSAGE_COLUMNS, RetrievalConfig, retrieve_snapshot
 from pipeline.grounded_answer import build_context
 from pipeline.notes_ingest import CONFIG, CORPUS_ID, build_preview, main, parse_note
@@ -21,6 +21,7 @@ from pipeline.qasper_source import QasperError
 
 
 SOURCE = Path(__file__).resolve().parents[2] / "corpora" / "veriscope-technical-notes" / "source-manifest.json"
+AUTHORIZATION = SOURCE.with_name("owner-authorization.json")
 
 
 @pytest.fixture
@@ -103,8 +104,63 @@ def test_preview_rights_cannot_load_under_either_purpose(tmp_path):
     write_artifacts(output, bundle)
     with pytest.raises(ArtifactError, match="approved source replay"):
         load_corpus(output, "fixture-draft", "integration_fixture")
-    with pytest.raises(ArtifactError, match="Expected supported QASPER release"):
-        load_corpus(output, CORPUS_ID, "production_eligible", cache=tmp_path, rights=SOURCE)
+    with pytest.raises(ArtifactError, match="approved notes v1 bundle"):
+        load_corpus(output, CORPUS_ID, "production_eligible", cache=SOURCE.parent, rights=AUTHORIZATION)
+
+
+@pytest.fixture
+def approved_output(tmp_path):
+    output = tmp_path / "approved"
+    bundle, _ = build_preview(SOURCE, authorization=AUTHORIZATION.read_bytes())
+    write_artifacts(output, bundle)
+    return output
+
+
+def test_approved_notes_replay_to_storage_rows(approved_output):
+    corpus = load_corpus(
+        approved_output, CORPUS_ID, "production_eligible", cache=SOURCE.parent, rights=AUTHORIZATION,
+    )
+    assert corpus.counts == {"corpora": 1, "documents": 6, "chunks": 32}
+    provenance = corpus.corpus[-1]
+    assert provenance["owner_clearance_sha256"] == digest(AUTHORIZATION.read_bytes())
+    assert provenance["source_manifest_sha256"] == digest(SOURCE.read_bytes())
+    for row in corpus.documents:
+        document = dict(zip(DOCUMENT_COLUMNS, row, strict=True))
+        assert document["source_url"].startswith("https://") and document["evaluation_split"] is None
+        assert document["license_id"] == "veriscope-owner-authorization-v1"
+        assert document["license_url"].endswith("/owner-authorization.json")
+        assert document["rights_status"] == "cleared"
+        assert document["public_excerpts_approved"]
+        assert document["gemini_processing_approved"]
+        assert document["supabase_storage_approved"]
+    assert {chunk[1] for chunk in corpus.chunks} == {
+        json.loads(line)["chunk_id"] for line in build_preview(SOURCE)[0]["retrieval/chunks.jsonl"].splitlines()
+    }
+
+
+@pytest.mark.parametrize("change", ["receipt", "manifest", "document", "bundle", "corpus-id"])
+def test_approved_notes_reject_changed_inputs(approved_output, source_copy, change):
+    receipt = source_copy.with_name(AUTHORIZATION.name)
+    corpus_id = CORPUS_ID
+    if change == "receipt":
+        receipt.write_bytes(receipt.read_bytes() + b"\n")
+    elif change == "manifest":
+        source_copy.write_bytes(source_copy.read_bytes() + b"\n")
+    elif change == "document":
+        document = source_copy.with_name("dense-retrieval.md")
+        document.write_bytes(document.read_bytes() + b"\n")
+    elif change == "bundle":
+        manifest = approved_output / "manifest.json"
+        metadata = json.loads(manifest.read_bytes())
+        rights = approved_output / "rights.json"
+        forged = rights.read_bytes().replace(b"VeriScope technical notes", b"Forged attribution")
+        rights.write_bytes(forged)
+        metadata["artifacts"]["rights.json"] = {"bytes": len(forged), "sha256": digest(forged)}
+        manifest.write_text(json.dumps(metadata))
+    else:
+        corpus_id = "other-corpus"
+    with pytest.raises(ArtifactError):
+        load_corpus(approved_output, corpus_id, "production_eligible", cache=source_copy.parent, rights=receipt)
 
 
 @pytest.mark.parametrize("value", [True, 0, None])
@@ -155,7 +211,7 @@ def test_renamed_copy_is_rejected_even_with_matching_hashes(source_copy):
         build_preview(source_copy)
 
 
-def test_preview_passages_fit_exact_dense_bm25_and_hybrid_queries():
+def test_preview_passages_fit_exact_dense_bm25_and_hybrid_queries(approved_output):
     socket = os.getenv("VERISCOPE_TEST_PG_SOCKET")
     if not socket:
         pytest.skip("Set VERISCOPE_TEST_PG_SOCKET for disposable local pgvector integration.")
@@ -228,4 +284,12 @@ def test_preview_passages_fit_exact_dense_bm25_and_hybrid_queries():
                 cursor, "crosscorpuscanary", CORPUS_ID, "bm25", config, table, None, None,
             ))
             assert foreign["matches"] == []
+        with connection.transaction(force_rollback=True), connection.cursor() as cursor:
+            corpus = load_corpus(
+                approved_output, CORPUS_ID, "production_eligible", cache=SOURCE.parent, rights=AUTHORIZATION,
+            )
+            assert persist_rows(cursor, corpus) == "inserted"
+            assert persist_rows(cursor, corpus) == "unchanged"
+            cursor.execute("SELECT count(*) FROM veriscope.production_chunks WHERE corpus_id = %s", (CORPUS_ID,))
+            assert cursor.fetchone() == (32,)
     assert len(calls) == 2

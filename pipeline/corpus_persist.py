@@ -18,6 +18,7 @@ import psycopg
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
+from pipeline import notes_ingest as notes
 from pipeline import qasper_ingest as ingest
 from pipeline.qasper_source import Paper, QasperError, Section, load_dataset, load_json
 from pipeline.supabase_diagnostic import ConfigurationError, connection_parameters
@@ -181,7 +182,12 @@ def to_rows(
         "artifact_files": manifest["artifacts"],
         "selected_paper_ids": manifest["selected_paper_ids"],
     }
-    if clearance_sha256 is not None:
+    if dataset_name == notes.SOURCE_KIND:
+        provenance.update(
+            source_manifest_sha256=manifest["source_manifest_sha256"],
+            owner_clearance_sha256=clearance_sha256,
+        )
+    elif clearance_sha256 is not None:
         provenance.update(
             selection_seed=manifest["selection_seed"], limit_per_split=manifest["limit_per_split"],
             owner_clearance_sha256=clearance_sha256,
@@ -196,7 +202,7 @@ def to_rows(
         documents.append((
             corpus_id, doc["paper_id"], purpose, doc["paper_id"], storage_text(doc["title"]),
             [storage_text(author) for author in doc["authors"]], doc["source_url"], doc["source_version"],
-            doc["source_sha256"], doc["split"] if purpose == "production_eligible" else None,
+            doc["source_sha256"], doc["split"] if dataset_name == "qasper" else None,
             doc["license_id"], doc["license_url"],
             storage_text(doc["attribution"]), doc["status"],
             date.fromisoformat(doc["verified_on"]) if doc["verified_on"] else None,
@@ -253,9 +259,20 @@ def load_corpus(
         raise ArtifactError("Cannot read the original owner-reviewed clearance file.") from None
     # Compare the complete normalized output. This verifies selection, rights,
     # stable IDs, metadata, splits, chunk text and its exact source spans together.
-    if bundle != replay_qasper(manifest, cache, clearance):
+    dataset_name = "qasper"
+    if manifest.get("source_kind") == notes.SOURCE_KIND:
+        if corpus_id != notes.CORPUS_ID or manifest.get("validation_status") != "approved-source-replay":
+            raise ArtifactError("Expected the approved notes v1 bundle and corpus ID.")
+        try:
+            replay, _ = notes.build_preview(cache / "source-manifest.json", authorization=clearance)
+        except (OSError, ValueError):
+            raise ArtifactError("Reviewed notes source or recorded owner authorization could not be verified.") from None
+        dataset_name = notes.SOURCE_KIND
+    else:
+        replay = replay_qasper(manifest, cache, clearance)
+    if bundle != replay:
         raise ArtifactError("Artifacts do not match the approved source replay.")
-    return to_rows(corpus_id, purpose, "qasper", bundle, manifest, ingest.digest(clearance))
+    return to_rows(corpus_id, purpose, dataset_name, bundle, manifest, ingest.digest(clearance))
 
 
 def establish_tls(connection: psycopg.Connection) -> None:

@@ -70,6 +70,31 @@ def test_retry_and_request_budget(monkeypatch, failure, budget_limit, calls, del
     assert sleep.await_args_list == [call(delay) for delay in delays]
 
 
+def test_pacing_applies_to_retries_and_successive_inputs(monkeypatch):
+    now = 0.0
+    starts = []
+
+    async def sleep(seconds):
+        nonlocal now
+        now += seconds
+
+    async def send():
+        starts.append(now)
+        if len(starts) == 1:
+            raise TimeoutError
+        return "ok"
+
+    monkeypatch.setattr(embedding, "perf_counter", lambda: now)
+    monkeypatch.setattr(embedding.asyncio, "sleep", sleep)
+    budget = embedding.RequestBudget(3, min_interval_seconds=3)
+    assert asyncio.run(embedding.gemini_request(send, budget, operation="embedding")) == "ok"
+    assert asyncio.run(embedding.gemini_request(send, budget, operation="embedding")) == "ok"
+    with pytest.raises(embedding.BudgetExhausted):
+        asyncio.run(embedding.gemini_request(send, budget, operation="embedding"))
+    assert starts == [0, 3, 6]
+    assert (budget.attempts, budget.retries) == (3, 1)
+
+
 def test_sdk_request_shape_and_one_http_request_per_attempt(monkeypatch):
     monkeypatch.setenv("GOOGLE_GENAI_HTTP_CLIENT", "httpx2")
     monkeypatch.setattr(embedding.asyncio, "sleep", AsyncMock())

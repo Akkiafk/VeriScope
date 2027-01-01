@@ -13,11 +13,11 @@ The home page links to the evaluation dashboard and the playground availability 
 
 ## Live portfolio playground
 
-The target is a public, account-free playground with Dense, BM25 and Hybrid RRF retrieval, live Gemini answers and abstention, linked evidence, and retrieval and generation timings. The proposed first corpus is original VeriScope technical notes, pending exact-content and service-use approval. Five ACL editions are approved for local passage review only. The dashboard displays the existing synthetic evaluation results. [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL corpus rights review](docs/phase-6.3a-corpus-rights.md)
+The target is a public, account-free playground with Dense, BM25 and Hybrid RRF retrieval, live Gemini answers and abstention, linked evidence, and retrieval and generation timings. The first corpus is the original VeriScope technical notes. The owner has approved the reviewed versions for three scoped uses. Production ingestion awaits run authorization. Five ACL editions are approved for local passage review only. The dashboard displays the existing synthetic evaluation results. [Portfolio MVP checkpoints](docs/phase-6.3b-portfolio-mvp.md) · [ACL corpus rights review](docs/phase-6.3a-corpus-rights.md)
 
 ## Original technical notes dry run
 
-The proposed launch corpus contains six original VeriScope technical notes. The [source manifest](corpora/veriscope-technical-notes/source-manifest.json) binds each document ID and version to the original Markdown and normalized source hashes. The notes are a local draft for owner review. The manifest records all three external-use approvals as false. This corpus contains no evaluation questions or gold evidence labels.
+The proposed launch corpus contains six original VeriScope technical notes. The [source manifest](corpora/veriscope-technical-notes/source-manifest.json) binds each document ID and version to the original Markdown and normalized source hashes. The source manifest preserves the original review input. The [separate owner authorization](corpora/veriscope-technical-notes/owner-authorization.json) records the approved uses for those exact versions. This corpus contains no evaluation questions or gold evidence labels.
 
 Run the offline preview from the repository root with the project Python environment.
 
@@ -27,7 +27,62 @@ Run the offline preview from the repository root with the project Python environ
   --output data/processed/veriscope-technical-notes-v1-draft
 ```
 
-The offline tool uses the existing section-aware chunker and writes the familiar `manifest.json`, `rights.json`, and `retrieval/chunks.jsonl` layout to the ignored output directory. An identical rerun can reuse the output. If inputs change, use an updated manifest and a new output directory. The draft is rejected by the database loader under the existing production and fixture purposes. Review the [recorded counts and approval gates](PROGRESS.md#phase-63b1--original-technical-notes-offline-dry-run) before an external use is proposed.
+The offline tool uses the existing section-aware chunker and writes the familiar `manifest.json`, `rights.json`, and `retrieval/chunks.jsonl` layout to the ignored output directory. An identical rerun can reuse the output. If inputs change, use an updated manifest and a new output directory. The draft is rejected by the database loader under the existing production and fixture purposes. Review the [recorded counts](PROGRESS.md#phase-63b1--original-technical-notes-offline-dry-run).
+
+### Approved notes replay
+
+The owner authorization is scoped to the exact version 1.0.0 source manifest and the six document hashes it binds. The production loader reconstructs the entire approved bundle and compares it byte for byte. The notes use the existing production rights flags and corpus isolation, with attribution and links to the exact reviewed source commit. Neither a copied or rehashed artifact bundle nor approval attached to another source corpus can satisfy this replay.
+
+The following commands operate offline.
+
+```sh
+notes=corpora/veriscope-technical-notes
+bundle=data/processed/veriscope-technical-notes-v1-approved
+
+.venv/bin/python -m pipeline.notes_ingest \
+  --source-manifest "$notes/source-manifest.json" \
+  --authorization "$notes/owner-authorization.json" --output "$bundle"
+.venv/bin/python -m pipeline.corpus_persist load --dry-run \
+  --input "$bundle" --corpus-id veriscope-technical-notes-v1 \
+  --purpose production_eligible --cache "$notes" --rights "$notes/owner-authorization.json"
+```
+
+Expect one corpus, six documents and 32 passages. The verified approved bundle manifest SHA-256 is `ff1aa0858da31c8b0c528ed0f24a83605b5e495bfcd0825045c5f2796b80623d`.
+
+### Bounded notes load and embedding
+
+Run the following block from the repository root **only after separate authorization for production ingestion** and confirmation of the account-specific prerequisites.
+
+- `SUPABASE_DB_URL` is the owner session-pooler URI for the intended project, with `sslmode=verify-full`. `PGSSLROOTCERT` points to the project's dashboard CA file. Confirm the corpus migration exists on that project.
+- `VERISCOPE_SUPABASE_PROJECT_REF` is the intended dashboard project reference. `GEMINI_API_KEY` is from the intended Gemini project with current Free access to `gemini-embedding-2`. `SUPABASE_DB_URL` and `GEMINI_API_KEY` may come from the ignored root `.env`. Other variables must be set in the shell environment. Keep credentials out of shell arguments, logs and committed files.
+- Confirm the key's RPM, TPM and RPD headroom for up to 40 attempts and approximately 13,000 input tokens with retry headroom. Quotas are shared at project level. Use one process and avoid concurrent jobs for the same provider project. Confirm terms eligibility for the operator, execution region and intended account. [Gemini rate limits](https://aistudio.google.com/docs/rate-limits) · [Available regions](https://aistudio.google.com/docs/available-regions)
+
+```sh
+(
+  set -eu
+  unset PGHOSTADDR PGSERVICE
+  : "${VERISCOPE_SUPABASE_PROJECT_REF:?Set the dashboard project reference}"
+
+  notes=corpora/veriscope-technical-notes
+  bundle=data/processed/veriscope-technical-notes-v1-approved
+
+  .venv/bin/python -c 'import os; from pipeline.corpus_embed import connection_config, read_api_key; connection_config(os.environ["VERISCOPE_SUPABASE_PROJECT_REF"]); read_api_key()'
+  .venv/bin/python -m pipeline.corpus_persist load \
+    --input "$bundle" --corpus-id veriscope-technical-notes-v1 \
+    --purpose production_eligible --cache "$notes" --rights "$notes/owner-authorization.json"
+  .venv/bin/python -m pipeline.corpus_embed --project-ref "$VERISCOPE_SUPABASE_PROJECT_REF" embed \
+    --input "$bundle" --corpus-id veriscope-technical-notes-v1 \
+    --cache "$notes" --rights "$notes/owner-authorization.json" \
+    --request-budget 40 --min-request-interval-ms 3000
+  .venv/bin/python -m pipeline.corpus_embed --project-ref "$VERISCOPE_SUPABASE_PROJECT_REF" embed --dry-run \
+    --input "$bundle" --corpus-id veriscope-technical-notes-v1 \
+    --cache "$notes" --rights "$notes/owner-authorization.json"
+)
+```
+
+Expect `inserted` on a fresh load or `unchanged` on an identical rerun. A fresh index should need 32 embedding attempts before retries. The total cap is 40 attempts, with at least three seconds between starts, including retries. The command embeds one passage at a time with 768 dimensions. It sends zero query embeddings and zero generation requests. The final read-only dry run must report `valid: 32`, `missing: 0`, `stale: 0`, `stored: 0` and `api_requests: 0`. It checks the stored rows, model, dimensions, embedding settings and passage hashes through the same replay path. If the index run stops early, the valid vectors are resumable. Inspect the remaining state and seek approval for any additional attempt budget before rerunning live.
+
+The owner approved each use subject to applicable terms. Google requires authority for its submission grant and its unpaid service may use inputs and outputs for product improvement and human review. Use non-sensitive text, an adult eligible operator, and an available region for professional or business purposes. Unpaid live access for users in the EEA, Switzerland or the UK is outside this release plan under the current terms. Supabase requires necessary rights for service processing and its customer-data and aggregated-data grants. Account terms and actual quotas must be confirmed before execution. Public serving has its own release gate. [Google submission terms](https://developers.google.com/terms#b_submission_of_content) · [Gemini unpaid terms](https://aistudio.google.com/docs/terms) · [Supabase terms](https://supabase.com/terms)
 
 ## QASPER source and attribution
 

@@ -98,6 +98,8 @@ class RequestBudget:
     retries: int = 0
     failed_attempts: int = 0
     shared: "RequestBudget | None" = None
+    min_interval_seconds: float = 0
+    last_start: float | None = field(default=None, init=False, repr=False)
 
     @property
     def remaining(self) -> int:
@@ -115,9 +117,16 @@ class RequestBudget:
 async def gemini_request[T](send: Callable[[], Awaitable[T]], budget: RequestBudget, *, operation: str) -> T:
     """Apply the shared timeout, transient retry policy and per-attempt budget."""
     for attempt in range(MAX_ATTEMPTS):
+        if budget.remaining <= 0:
+            raise BudgetExhausted("The request budget was exhausted. Resume with a new budget.")
+        if budget.min_interval_seconds and budget.last_start is not None:
+            wait = budget.last_start + budget.min_interval_seconds - perf_counter()
+            if wait > 0:
+                await asyncio.sleep(wait)
         budget.consume()
         budget.retries += int(attempt > 0)
         started = perf_counter()
+        budget.last_start = started
         delay = 2 ** attempt
         succeeded = False
         try:
@@ -441,8 +450,14 @@ def main(argv: list[str] | None = None) -> int:
     index.add_argument("--synthetic-fixture", action="store_true")
     index.add_argument("--dry-run", action="store_true")
     index.add_argument("--request-budget", type=int, default=20, choices=range(1, 101), metavar="1..100")
+    index.add_argument("--min-request-interval-ms", type=int, default=0, metavar="0..5000")
     args = parser.parse_args(argv)
-    budget = RequestBudget(LIVE_BUDGET if args.command == "verify" else args.request_budget)
+    if args.command == "verify":
+        budget = RequestBudget(LIVE_BUDGET)
+    else:
+        if not 0 <= args.min_request_interval_ms <= 5000:
+            parser.error("--min-request-interval-ms must be between 0 and 5000")
+        budget = RequestBudget(args.request_budget, min_interval_seconds=args.min_request_interval_ms / 1000)
     counts = RunCounts()
     report = {}
     exit_code = 0

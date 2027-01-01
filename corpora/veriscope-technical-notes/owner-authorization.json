@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "corpus_id": "veriscope-technical-notes-v1",
+  "source_version": "1.0.0",
+  "source_manifest_sha256": "f4e11ae3475fb6e81a6aa21cc99a013421b726734ea7ac45521c9d871f376325",
+  "source_commit": "465be0e1461c4928648fb53cf5ec84c98341eecc",
+  "authorized_on": "2027-01-01",
+  "provenance": {
+    "approver_role": "VeriScope project owner",
+    "recorded_from": "Explicit authorization in the VeriScope project conversation after reviewing the six original notes and their source manifest.",
+    "scope": "Only the six exact document versions and hashes in the pinned manifest. QASPER and the five candidate ACL papers are excluded.",
+    "conditions": "Subject to applicable provider terms. Production execution and live deployment require separate authorization."
+  },
+  "authorized_uses": {
+    "supabase_storage": {
+      "approved": true,
+      "scope": "Store the documents, passages, metadata and embedding vectors in the project's Supabase database.",
+      "conditions": "Applicable service terms govern this use.",
+      "provider_terms": ["https://supabase.com/terms"]
+    },
+    "gemini_processing": {
+      "approved": true,
+      "scope": "Submit approved text for embedding generation and approved excerpts for grounded answer generation.",
+      "conditions": "Applicable provider submission, unpaid data-use and eligibility terms govern this use.",
+      "provider_terms": [
+        "https://developers.google.com/terms#b_submission_of_content",
+        "https://aistudio.google.com/docs/terms"
+      ]
+    },
+    "public_excerpts": {
+      "approved": true,
+      "scope": "Display attributed supporting excerpts from the approved notes in the VeriScope playground.",
+      "conditions": "Preserve the note title, source version, source link and VeriScope attribution. This is a project-specific authorization."
+    }
+  }
+}
