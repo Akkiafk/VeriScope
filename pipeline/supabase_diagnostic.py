@@ -36,19 +36,19 @@ class DiagnosticError(Exception):
     """A failed check described without including server-provided text."""
 
 
-def read_env_file(path: Path) -> str:
+def read_env_file(path: Path, key: str = ENV_KEY) -> str:
     """Read only the named assignment from a dotenv file, without shell evaluation."""
     value = ""
     try:
         with path.open(encoding="utf-8") as source:
             for line in source:
-                assignment = re.match(r"^\s*(?:export\s+)?SUPABASE_DB_URL\s*=\s*", line)
+                assignment = re.match(rf"^\s*(?:export\s+)?{re.escape(key)}\s*=\s*", line)
                 if not assignment:
                     continue
                 raw = line[assignment.end():].strip()
                 match = re.fullmatch(r"""(?:"([^"]*)"|'([^']*)'|([^\s'"#]*))(?:\s+#.*)?""", raw)
                 if match is None:
-                    raise ConfigurationError("Invalid SUPABASE_DB_URL assignment in root .env.")
+                    raise ConfigurationError("Invalid credential assignment in root .env.")
                 value = next(group for group in match.groups() if group is not None)
     except FileNotFoundError:
         pass

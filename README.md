@@ -88,3 +88,26 @@ The verifier uses a unique synthetic corpus ID and checks table definitions, eff
 RLS is enabled on the three tables with no access policies. The migration revokes schema and relation privileges from `PUBLIC`, `anon`, `authenticated`, and `service_role`. Owner credentials are for offline operations. Owners and roles with `BYPASSRLS` bypass RLS, so privileged credentials themselves remain sensitive. Future public retrieval should use a separately provisioned server-side role with access only to `veriscope.production_chunks` and an explicit serving corpus ID. The view requires production purpose and affirmative clearance for all three uses, so stored fixtures are excluded. [PostgreSQL row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
 
 For owner operations, use `verify-full` on the session pooler. Download the CA certificate from the intended project's **Database Settings → SSL Configuration**. Keep the dashboard pooler DNS hostname in the URI and set its `sslmode` query parameter to `verify-full` in the ignored root `.env`. The verified local setup keeps the CA at `~/.config/veriscope/supabase-ca.crt`. Set `PGSSLROOTCERT` in the owner shell with `export PGSSLROOTCERT="$HOME/.config/veriscope/supabase-ca.crt"`. Run the read-only `inspect` command first to verify that the configured connection succeeds. [Supabase session-pooler certificate guidance](https://supabase.com/docs/guides/database/psql) · [PostgreSQL trust configuration](https://www.postgresql.org/docs/17/libpq-ssl.html#LIBPQ-SSL-CLIENT)
+
+## Embedding generation
+
+From the repository root, use the verified Supabase owner setup above and the dedicated project's `GEMINI_API_KEY` in the environment or ignored root `.env`. The embedding command requires `sslmode=verify-full` and `PGSSLROOTCERT` set to the dashboard CA.
+
+For an already stored built-in fixture, inspect the work first and then run the embedding command.
+
+```sh
+.venv/bin/python -m pipeline.corpus_embed --project-ref "$VERISCOPE_PROJECT_REF" \
+  embed --corpus-id fixture-checkpoint-22 --synthetic-fixture --dry-run
+.venv/bin/python -m pipeline.corpus_embed --project-ref "$VERISCOPE_PROJECT_REF" \
+  embed --corpus-id fixture-checkpoint-22 --synthetic-fixture --request-budget 10
+```
+
+Once a production corpus has cleared review and been stored, use its corpus ID and the same `--input`, `--cache`, and original `--rights` inputs used for the load. The replay verifies the stored corpus and clearance. The request sends the verified title and passage text.
+
+Dry run reads the database and reports valid, stale, and missing vectors. It makes zero Gemini calls and needs only database access. The default budget is 20 requests per run, configurable from 1 to 100. Each attempt counts as one request and one input. Each chunk gets at most three attempts with a 20-second deadline per request. The command backs off on transient errors and stops when Gemini requires a wait longer than 15 seconds. Run the same command again after an interruption or budget exhaustion to resume from committed vectors. Check remaining Gemini project quota before allocating a run budget. [Gemini rate limits](https://aistudio.google.com/docs/rate-limits)
+
+The owner-only live verifier creates a fresh three-passage synthetic corpus, commits and rereads its embeddings, verifies a zero-request rerun, and runs one synthetic cosine query. It shares a hard cap of 20 requests and inputs across indexing, retries, and the query. It checks that the production view excludes the fixture and confirms cleanup of that unique corpus. Only run it with authorization for provider calls and fixture writes. [Live results](PROGRESS.md#checkpoint-23--embedding-generation-and-persistence)
+
+```sh
+.venv/bin/python -m pipeline.corpus_embed --project-ref "$VERISCOPE_PROJECT_REF" verify
+```

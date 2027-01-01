@@ -140,15 +140,18 @@ async def check(
     return ok
 
 
-async def run(args: argparse.Namespace, api_key: str) -> bool:
-    options = types.HttpOptions(
+def gemini_http_options() -> types.HttpOptions:
+    return types.HttpOptions(
         api_version="v1beta",
         base_url="https://generativelanguage.googleapis.com",
         timeout=TIMEOUT_SECONDS * 1000,
         retry_options=types.HttpRetryOptions(attempts=1),
         async_client_args={"follow_redirects": False, "trust_env": False},
     )
-    with genai.Client(api_key=api_key, vertexai=False, http_options=options) as client:
+
+
+async def run(args: argparse.Namespace, api_key: str) -> bool:
+    with genai.Client(api_key=api_key, vertexai=False, http_options=gemini_http_options()) as client:
         async with client.aio as async_client:
             models = async_client.models
             if args.command == "discover":

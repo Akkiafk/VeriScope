@@ -228,24 +228,28 @@ def run(command: str, parameters: dict[str, str]) -> dict:
         return {"status": "applied", "migration": MIGRATION.name}
 
 
+def owner_connection_parameters(project_ref: str) -> dict[str, str]:
+    parameters = connection_parameters()
+    if os.environ.get("PGHOSTADDR") or os.environ.get("PGSERVICE"):
+        raise ConfigurationError("Unset PGHOSTADDR and PGSERVICE before running the owner commands.")
+    if (
+        re.fullmatch(r"[a-z0-9]{20}", project_ref) is None
+        or parameters["user"] != f"postgres.{project_ref}"
+        or re.fullmatch(r"[a-z]+-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com", parameters["host"]) is None
+        or parameters["port"] != "5432"
+        or parameters["dbname"] != "postgres"
+    ):
+        raise ConfigurationError("Expected the owner session-pooler URI for the specified Supabase project.")
+    return parameters
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("inspect", "apply", "verify"))
     parser.add_argument("--project-ref", required=True, help="Project reference from the target Supabase dashboard")
     args = parser.parse_args(argv)
     try:
-        parameters = connection_parameters()
-        if os.environ.get("PGHOSTADDR") or os.environ.get("PGSERVICE"):
-            raise ConfigurationError("Unset PGHOSTADDR and PGSERVICE before running the owner commands.")
-        if (
-            re.fullmatch(r"[a-z0-9]{20}", args.project_ref) is None
-            or parameters["user"] != f"postgres.{args.project_ref}"
-            or re.fullmatch(r"[a-z]+-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com", parameters["host"]) is None
-            or parameters["port"] != "5432"
-            or parameters["dbname"] != "postgres"
-        ):
-            raise ConfigurationError("Expected the owner session-pooler URI for the specified Supabase project.")
-        result = run(args.command, parameters)
+        result = run(args.command, owner_connection_parameters(args.project_ref))
     except Exception as error:
         return report_error(error)
     print(json.dumps(result))
