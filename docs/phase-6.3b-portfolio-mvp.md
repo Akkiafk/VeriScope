@@ -85,3 +85,16 @@ UPDATE veriscope_rag.control SET enabled = false WHERE singleton;
 ```
 
 Public inference requires separate owner approval and a provider-eligible audience, region and submission policy. Phase 6.3C's route is Preview-only.
+
+### Known generation limitation
+
+In the accepted Preview smoke test, the Hybrid answer described RRF correctly in prose but rendered `Γ` where its cited passage used the summation symbol `Σ`. The citation resolved to the correct passage. Citation validation checks passage references. A generated formula can still differ from its source.
+
+### Production credential cleanup
+
+Keep the database serving switch off throughout this cleanup.
+
+1. In Vercel's **Deployment Protection** settings, remove the temporary smoke-test secret from **Protection Bypass for Automation**. Keep Vercel Authentication enabled. Once revoked, remove the ignored local copy in `.env.rag-preview-bypass`. [Vercel automation bypass](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)
+2. Confirm that Production has no `RAG_ENABLED`, `GEMINI_API_KEY`, `SUPABASE_RAG_DB_URL`, or `SUPABASE_RAG_CA_PEM` entries from this setup. In **Deployments**, redeploy the current Production revision as Production using the current settings. Once the public domain points at the clean build, verify that `GET /api/health` returns 200 and `POST /api/rag` returns 404. [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables) · [Managing deployments](https://vercel.com/docs/deployments/managing-deployments)
+3. Filter the deployment history to Production and the time the variables were mis-scoped. After confirming the clean deployment serves the public domain, delete the affected old deployments and remove any aliases that still target them. Vercel preserves each deployment's original variables, so changing project settings alone leaves older snapshots intact. [Vercel deployment retirement](https://vercel.com/docs/deployments/managing-deployments) · [Vercel rotation guidance](https://vercel.com/docs/environment-variables/rotating-secrets)
+4. In a TLS-verified Supabase owner `psql` session, use `\password veriscope_rag_api` to rotate the restricted login password. Set `SUPABASE_RAG_DB_URL` with the updated password on the Preview branch only. In the existing Gemini project, replace the affected API key, update the branch-scoped `GEMINI_API_KEY`, and revoke the old key. Redeploy Preview to pick up the replacements. Discard the superseded local DB URL in `.env.rag-preview-db-url` after rotation. The CA certificate is public and needs no rotation. [Supabase PostgreSQL roles](https://supabase.com/docs/guides/database/postgres/roles) · [Gemini API keys](https://aistudio.google.com/docs/api-key)
