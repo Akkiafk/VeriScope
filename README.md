@@ -135,3 +135,26 @@ The owner-only live verifier uses six original passages, two fixed queries and a
 ```
 
 For the SQL-backed automated cases, apply the existing storage migration to a disposable local pgvector database. Point `VERISCOPE_TEST_PG_SOCKET` and `VERISCOPE_TEST_PG_PORT` at its private Unix socket and run `.venv/bin/python -m pytest -q pipeline/tests`. The pytest suite makes zero Gemini calls.
+
+## Grounded answer generation
+
+Use the owner session-pooler configuration, dashboard CA, and dedicated Gemini key described above. Supply the ID of a stored, rights-cleared and embedded corpus. Select `dense`, `bm25`, or `hybrid`.
+
+```sh
+.venv/bin/python -m pipeline.grounded_answer hybrid --project-ref "$VERISCOPE_PROJECT_REF" \
+  --corpus-id "$VERISCOPE_CORPUS_ID" --question "What was the study's main finding?" \
+  --top-k 10 --context-bytes 24000
+```
+
+The async Python interface is `pipeline.grounded_answer.answer(connection, question, corpus_id, strategy, models=...)`. Pass an idle Psycopg connection and the existing Gemini client's async models object, with optional `RetrievalConfig`, context budget, and per-operation request budgets. Retrieval uses the rights-filtered production view. The CLI accepts top-k from 1 to 100 and raises the default hybrid candidate depth of 50 when top-k is higher. It inherits the existing retrieval scoring defaults.
+
+The context budget defaults to 24,000 UTF-8 bytes, configurable from 2 to 64,000. It counts the serialized evidence array, including passage labels, titles, section names, and JSON escaping. Whole passages are included in ranked order when they fit. Labels are assigned consecutively to the included passages. Gemini 3.5 Flash-Lite receives the question and evidence as JSON data with a separate system instruction, temperature zero, structured JSON output, and a 1,024-token output limit. Each claim requires a citation label, and VeriScope resolves citation metadata from the retrieved rows. The checks establish that labels refer to evidence supplied to the model. Semantic support and prompt-injection resistance require separate evaluation.
+
+JSON reports the answer, status, resolved citations, corpus ID, strategy, latency in milliseconds, request counts including retries, and generation token usage. Missing metrics and token counts use `null`. The CLI exits successfully for `answered` and `insufficient_evidence`. It reports `retrieval_error`, `provider_error`, or `validation_error` on stderr with a nonzero exit code. Empty or fully excluded evidence skips generation. Each operation uses at most three attempts by default, with a 20-second request deadline and bounded retry waits. The total latency covers retrieval, context packing, generation and validation, excluding CLI startup and client setup.
+
+The owner-only live verifier uses a fixed original synthetic passage. The verifier caps generation at eight requests and embeddings at six, including retries. Expect five generation requests and three embedding requests without retries. It tests all three strategies, abstention with evidence present, and one combined injection attempt in the question and passage. It verifies production-view exclusion, rolls the fixture back, and checks absence in a separate transaction. [Live results](PROGRESS.md#phase-4--grounded-answer-generation)
+
+```sh
+export PGSSLROOTCERT="$HOME/.config/veriscope/supabase-ca.crt"
+.venv/bin/python -m pipeline.grounded_verify --project-ref "$VERISCOPE_PROJECT_REF"
+```

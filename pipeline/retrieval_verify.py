@@ -40,10 +40,10 @@ PASSAGES = (
 QUERIES = ("house warmth", "ZEPHYR-47 settling period")
 
 
-def retrieval_fixture(corpus_id: str):
+def retrieval_fixture(corpus_id: str, passages=PASSAGES):
     config = ingest.ChunkConfig(target_words=80, overlap_words=0)
     rights, chunks = [], []
-    for name, title, content in PASSAGES:
+    for name, title, content in passages:
         paper = Paper(f"synthetic-{name}", "synthetic", title, content, ())
         record = {
             "paper_id": paper.paper_id, "split": paper.split, "status": "synthetic", "title": title,
@@ -63,6 +63,19 @@ def retrieval_fixture(corpus_id: str):
     })
     check_manifest(bundle)
     return to_rows(corpus_id, "integration_fixture", FIXTURE_DATASET, bundle, manifest, None)
+
+
+def confirm_rollback(connection, corpus_id: str) -> None:
+    with connection.transaction(), connection.cursor() as cursor:
+        cursor.execute("SET TRANSACTION READ ONLY")
+        set_limits(cursor)
+        cursor.execute("""
+            SELECT EXISTS (SELECT 1 FROM veriscope.corpora WHERE corpus_id = %s)
+                OR EXISTS (SELECT 1 FROM veriscope.documents WHERE corpus_id = %s)
+                OR EXISTS (SELECT 1 FROM veriscope.chunks WHERE corpus_id = %s)
+        """, (corpus_id, corpus_id, corpus_id))
+        if cursor.fetchone() != (False,):
+            raise StorageError("Fixture rollback could not be confirmed.")
 
 
 async def verify(connection, models, budget: RequestBudget, report: dict) -> None:
@@ -96,16 +109,7 @@ async def verify(connection, models, budget: RequestBudget, report: dict) -> Non
                     example[strategy] = result
                     if not result["matches"] or any(row["corpus_id"] != corpus_id for row in result["matches"]):
                         raise RetrievalError("Fixture retrieval returned missing or unscoped results.")
-    with connection.transaction(), connection.cursor() as cursor:
-        cursor.execute("SET TRANSACTION READ ONLY")
-        set_limits(cursor)
-        cursor.execute("""
-            SELECT EXISTS (SELECT 1 FROM veriscope.corpora WHERE corpus_id = %s)
-                OR EXISTS (SELECT 1 FROM veriscope.documents WHERE corpus_id = %s)
-                OR EXISTS (SELECT 1 FROM veriscope.chunks WHERE corpus_id = %s)
-        """, (corpus_id, corpus_id, corpus_id))
-        if cursor.fetchone() != (False,):
-            raise StorageError("Fixture rollback could not be confirmed.")
+    confirm_rollback(connection, corpus_id)
     report["rollback_confirmed"] = True
     if report["queries"][0]["bm25"]["matches"][0]["document_id"] != "synthetic-council":
         raise RetrievalError("The lexical fixture query missed its exact match.")

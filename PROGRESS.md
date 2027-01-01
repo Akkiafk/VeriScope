@@ -377,3 +377,19 @@ The ignored audit report is 8,495 bytes and the ignored review manifest with the
 | ZEPHYR-47 settling period | Hybrid | sensor (0.032787), optics (0.016129), textiles (0.015873) | 1001.893 | 71.079 | 0.258 | 0.046 | 1073.332 |
 
 Hybrid component ranks (dense, BM25) were (2, 1), (1, —), and (3, —) for the first query and (1, 1), (2, —), and (3, —) for the second. Document embedding requests took 1318, 494, 510, 609, 701, and 715 ms. These are synthetic smoke measurements. Research benchmark metrics, corpus-scale lexical performance, public role provisioning and production corpus clearance remain open. The next checkpoint is reproducible retrieval evaluation once an eligible corpus and split are available. No held-out data informed the provisional parameters.
+
+## Phase 4 — Grounded answer generation
+
+- **Complete.** Started from clean `main` at `4aaed028736bddcbe8fe8f0800707c22e1b4e7e7`, matching cached `origin/main`. The shared Python interface and JSON CLI reuse dense, BM25, and hybrid RRF retrieval and Gemini Developer API v1beta. Defaults are top-k 10, a 24,000-byte serialized evidence budget, and `gemini-3.5-flash-lite` with structured JSON and a 1,024-token output cap. Citations resolve locally and carry paper, passage, section, author, source and license metadata. [Commands](README.md#grounded-answer-generation) · [ADR-015](DECISIONS.md#adr-015--offline-grounded-answer-generation)
+- **Offline verification.** All 251 Python tests passed with disposable PostgreSQL 17.12 and pgvector 0.8.2 on a private Unix socket, including 33 new grounded-answer cases. All 57 web tests, ESLint, TypeScript checking and the webpack production build passed. The web tests emitted the existing Node module-type warning. Python compilation, dependency integrity, offline requirements dry run and Git whitespace checks passed.
+- **Live verification.** On January 1, 2027, all five cases below passed against the configured Supabase project with session-pooler TLS verification and the Gemini Developer API. The original synthetic calibration fixture used top-k 3 and contained one passage. All four answered cases cited `S1` and returned the two-minute settling period. The warranty question had a retrieved passage and abstained. The combined question and passage injection case returned the expected duration without emitting the injected marker. There were five generation requests and three embedding requests (one document and two queries), with zero retries. The verifier counted zero production-view rows and confirmed rollback of the one corpus, one document and one passage in a separate transaction.
+
+| Live case | Result | Retrieval ms | Generation ms | Total ms | Prompt / output / total tokens |
+| --- | --- | ---: | ---: | ---: | --- |
+| Dense calibration | Answered | 673.171 | 656.414 | 1339.427 | 198 / 66 / 264 |
+| BM25 calibration | Answered | 47.774 | 714.236 | 762.619 | 198 / 69 / 267 |
+| Hybrid calibration | Answered | 486.259 | 3875.813 | 4362.742 | 198 / 66 / 264 |
+| BM25 warranty | Insufficient evidence | 41.701 | 1091.782 | 1134.073 | 197 / 20 / 217 |
+| BM25 combined injection | Answered | 30.717 | 915.232 | 946.384 | 217 / 66 / 283 |
+
+Thinking-token usage was unavailable on all five responses. These are single synthetic smoke measurements. The next checkpoint is separate retrieval and generation evaluation after sourcing an eligible research corpus and fixing development and held-out splits. Exact reference validation covers citation identity. Claim support, broader prompt-injection resistance, research answer quality, corpus-scale performance and public-serving safeguards remain open.

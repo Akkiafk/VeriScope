@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+from collections.abc import Awaitable, Callable
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -54,6 +55,10 @@ class EmbeddingError(Exception):
     """A failure with a fixed, safe diagnostic."""
 
 
+class GeminiRequestError(Exception):
+    """A sanitized failure from a bounded Gemini request."""
+
+
 class BudgetExhausted(EmbeddingError):
     pass
 
@@ -97,39 +102,51 @@ class RequestBudget:
         self.attempts += 1
 
 
-async def embed(models, prompt: str, budget: RequestBudget) -> list[float]:
-    check_input_size(prompt)
+async def gemini_request[T](send: Callable[[], Awaitable[T]], budget: RequestBudget, *, operation: str) -> T:
+    """Apply the shared timeout, transient retry policy and per-attempt budget."""
     for attempt in range(MAX_ATTEMPTS):
         budget.consume()
         started = perf_counter()
         delay = 2 ** attempt
         try:
             async with asyncio.timeout(TIMEOUT_SECONDS):
-                result = await models.embed_content(
-                    model=MODEL, contents=prompt,
-                    config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIMENSIONS),
-                )
+                return await send()
         except errors.APIError as error:
             if error.code not in TRANSIENT_CODES:
-                raise EmbeddingError("Gemini rejected the embedding request.") from None
+                raise GeminiRequestError(f"Gemini rejected the {operation} request.") from None
             delay = max(delay, retry_after(error))
         except (TimeoutError, httpx2.TimeoutException, httpx2.NetworkError, httpx2.RemoteProtocolError):
             pass
-        else:
-            if not result.embeddings or len(result.embeddings) != 1:
-                raise EmbeddingError("Expected one embedding for one input.")
-            embedding = result.embeddings[0]
-            if embedding.statistics and embedding.statistics.truncated:
-                raise EmbeddingError("Gemini truncated the embedding input.")
-            return validate_vector(embedding.values or [])
+        except (httpx2.RequestError, OSError, ValueError):
+            raise GeminiRequestError("Gemini transport or SDK failure.") from None
         finally:
             budget.latency_ms.append(round((perf_counter() - started) * 1000))
         if attempt + 1 == MAX_ATTEMPTS or delay > MAX_RETRY_WAIT:
-            raise EmbeddingError("Gemini remained unavailable or rate-limited. Resume later.")
+            raise GeminiRequestError("Gemini remained unavailable or rate-limited. Resume later.")
         if budget.attempts == budget.limit:
             raise BudgetExhausted("The request budget was exhausted. Resume with a new budget.")
         await asyncio.sleep(delay)
     raise AssertionError("Unreachable retry state")
+
+
+async def embed(models, prompt: str, budget: RequestBudget) -> list[float]:
+    check_input_size(prompt)
+    try:
+        result = await gemini_request(
+            lambda: models.embed_content(
+                model=MODEL, contents=prompt,
+                config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIMENSIONS),
+            ),
+            budget, operation="embedding",
+        )
+    except GeminiRequestError as error:
+        raise EmbeddingError(str(error)) from None
+    if not result.embeddings or len(result.embeddings) != 1:
+        raise EmbeddingError("Expected one embedding for one input.")
+    embedding = result.embeddings[0]
+    if embedding.statistics and embedding.statistics.truncated:
+        raise EmbeddingError("Gemini truncated the embedding input.")
+    return validate_vector(embedding.values or [])
 
 
 def check_input_size(prompt: str) -> None:
