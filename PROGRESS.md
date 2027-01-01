@@ -224,9 +224,123 @@ Keep this procedure for future authorized diagnostic runs. The production run an
 5. In the Hobby project dashboard, open **Deployments**, select each enabled deployment and any other deployment that received the diagnostic credentials, and choose **Delete** from its menu. Verify that each old unique URL is unavailable at the platform level, for example with `404 DEPLOYMENT_NOT_FOUND`. Check that any aliases have been removed or now point to the disabled deployment. Record the result for each URL. An application 404 or Vercel sign-in prompt alone is inconclusive. Task #013 verified this procedure against Vercel documentation. [Vercel deployment deletion](https://vercel.com/docs/deployments/managing-deployments#delete-a-deployment) · [Vercel deployment error](https://vercel.com/docs/errors/deployment_not_found)
 6. If an enabled deployment cannot be retired, revoke its Gemini key and rotate or revoke its database credentials. Verify that the old credentials are rejected and account for existing database sessions and pooler caching. An accessible old deployment still holds its original bearer, so resolve access before closing the checkpoint and use a fresh token for any future run. [Supabase password rotation](https://supabase.com/kb/troubleshooting/managing-existing-sessions-and-pooler-caching-after-database-password-rotation-946000)
 
+## Checkpoint 2.1 — Offline ingestion complete, production corpus blocked
+
+### Starting state
+
+On January 1, 2027, `Akkiafk/VeriScope` had a clean `main` at `7bdc68c532e7d09f2f76f1e28c3f26d0417c2154`, matching the cached `origin/main` and the live GitHub branch. The Phase 0 and Phase 1 records match the handoff, including `gemini-embedding-2` at 768 dimensions, `gemini-3.5-flash-lite`, PostgreSQL 17.12, pgvector 0.8.2, and cosine similarity. Service settings are recorded from prior owner verification. [Phase 1.3 production evidence](#owner-provided-production-evidence)
+
+### Dataset and paper rights
+
+The Ai2 dataset card and release loader identify QASPER as CC BY 4.0. The baseline repository and loader code use Apache-2.0. For shared material covered by CC BY 4.0, credit the QASPER creators, link to the source and license, retain supplied notices, and indicate any modifications. [Dataset card](https://huggingface.co/datasets/allenai/qasper) · [Baseline repository license](https://github.com/allenai/qasper-led-baseline/blob/main/LICENSE) · [CC BY 4.0 terms](https://creativecommons.org/licenses/by/4.0/legalcode.en)
+
+The QASPER paper reports that the authors extracted paper text from original S2ORC releases and used Unpaywall to select arXiv papers under licenses in the CC BY family. That description leaves the exact terms and versions for individual papers unresolved. Ai2 describes the original S2ORC distribution as noncommercial. Separately, arXiv states that reuse rights depend on the license assigned to the article version. Its own nonexclusive distribution license grants no direct reuse permission. [QASPER paper, Sections 2.1 and Ethical Considerations](https://aclanthology.org/2021.naacl-main.365.pdf) · [S2ORC release terms](https://github.com/allenai/s2orc#license) · [arXiv reuse guidance](https://info.arxiv.org/help/license/reuse.html)
+
+The public-use blocker is the absence of verified rights for the exact text versions VeriScope would chunk, transmit to providers, and cite with displayed passages. The published QASPER schema supplies no per-paper license, authorship, or source version field for clearing those uses. Resolve this with an authoritative version-specific rights and attribution manifest, an independently cleared subset, or explicit permission covering the proposed uses. [QASPER v0.3 loader](https://huggingface.co/datasets/allenai/qasper/blob/7bde7e4a9f805bed6c6e79e664c37057263dbc1d/qasper.py) · [ADR-011](DECISIONS.md#adr-011--qasper-corpus-rights-and-split-policy)
+
+### Release and schema
+
+Ai2's project page and baseline repository lead to the distribution for QASPER v0.3.0. The pinned loader identifies the split files, and the pinned distribution metadata supplies archive SHA-256 checksums. Both S3 links below returned HTTP 200 to HTTPS HEAD requests with the specified object version and the expected byte count. The follow-up downloaded both pinned objects and verified both SHA-256 digests against the values below. [Ai2 project](https://allenai.org/data/qasper) · [Baseline repository](https://github.com/allenai/qasper-led-baseline) · [Pinned dataset metadata](https://huggingface.co/datasets/allenai/qasper/resolve/fdc9d8214fbab5dd782958601db4d678e6934a54/dataset_infos.json)
+
+| Archive | Compressed bytes | Published SHA-256 |
+| --- | ---: | --- |
+| [Train and dev, version `PVl1ofaATXMYFgEb.9Rei3dJqZ4XzhBg`](https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-train-dev-v0.3.tgz?versionId=PVl1ofaATXMYFgEb.9Rei3dJqZ4XzhBg) | 10,835,856 | `a28fdf966db827bcee3d873107d6b6669864fb7ca8fbf73a192f5e39191bdb5a` |
+| [Test and evaluator, version `MWliK0rgHeKzeNbQ_AmemEkriliL7eHF`](https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-test-and-evaluator-v0.3.tgz?versionId=MWliK0rgHeKzeNbQ_AmemEkriliL7eHF) | 3,865,061 | `72a52a41193e2838b8074f80ac074b94f956b84886c36a61c58a7df4171bdd72` |
+
+Each split JSON is keyed by arXiv paper ID. A paper has `title`, `abstract`, `full_text` sections with `section_name` and ordered `paragraphs`, `figures_and_tables` entries with `caption` and `file`, and `qas`. QA entries carry question text and IDs, annotator metadata, and answer records. Evidence is represented by paragraph text or figure/table selections in `evidence` and any sentence selections in `highlighted_evidence`. The Hugging Face loader adds the raw key as `id`, and the dataset card illustrates the library's column-oriented view. [Pinned loader](https://huggingface.co/datasets/allenai/qasper/blob/7bde7e4a9f805bed6c6e79e664c37057263dbc1d/qasper.py) · [Dataset fields](https://huggingface.co/datasets/allenai/qasper#data-fields)
+
+| Official split | File | Published papers | Published questions | VeriScope use |
+| --- | --- | ---: | ---: | --- |
+| Train | `qasper-train-v0.3.json` | 888 | 2,593 | Implementation, debugging, initial experiments |
+| Validation (dev) | `qasper-dev-v0.3.json` | 281 | 1,005 | Retrieval configuration selection and tuning |
+| Test | `qasper-test-v0.3.json` | 416 | 1,451 | Held-out final evaluation |
+| Total | | 1,585 | 5,049 | |
+
+The first pass used published counts and the paper's description of disjoint splits by paper ID. The follow-up results below independently verify those counts and split separation. Compressed transfer size from the two HEAD responses totals 14,700,917 bytes. [Pinned dataset metadata](https://huggingface.co/datasets/allenai/qasper/resolve/fdc9d8214fbab5dd782958601db4d678e6934a54/dataset_infos.json) · [QASPER paper, Section 4.1](https://aclanthology.org/2021.naacl-main.365.pdf#page=5)
+
+### Reproducing metadata verification
+
+```sh
+git status --short --branch
+git rev-parse HEAD refs/remotes/origin/main
+git ls-remote --exit-code origin refs/heads/main
+curl -q --fail --silent --show-error --location --max-time 20 --proto '=https' \
+  'https://huggingface.co/datasets/allenai/qasper/resolve/7bde7e4a9f805bed6c6e79e664c37057263dbc1d/qasper.py'
+curl -q --fail --silent --show-error --location --max-time 20 --proto '=https' \
+  'https://huggingface.co/datasets/allenai/qasper/resolve/fdc9d8214fbab5dd782958601db4d678e6934a54/dataset_infos.json'
+curl -q --fail --silent --show-error --location --max-time 20 --proto '=https' --head \
+  'https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-train-dev-v0.3.tgz?versionId=PVl1ofaATXMYFgEb.9Rei3dJqZ4XzhBg' \
+  'https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-test-and-evaluator-v0.3.tgz?versionId=MWliK0rgHeKzeNbQ_AmemEkriliL7eHF'
+```
+
+### Repository checks and remaining work
+
+- `.venv/bin/python -m pytest -q` passed all 67 existing Python tests. `.venv/bin/python -m pip check` and `.venv/bin/python -m pip install --dry-run --no-index -r pipeline/requirements-dev.txt` passed.
+- From `apps/web`, `npm test` passed all 57 existing web tests with the existing Node.js module-type warning. `npm ls --all --json`, `npm run lint`, and `npm run typecheck` passed. Git whitespace verification passed.
+- The first pass stopped at rights verification. The owner subsequently approved the local archive audit and independent implementation and testing with synthetic fixtures.
+
+### Follow-up — Local audit, ingestion, and rights screening
+
+**Offline ingestion complete. Production corpus clearance blocked. Overall Phase 2 incomplete.** The new standard-library CLI verified both pinned archive bodies, read the three split JSON files through allowlisted regular tar members, and left the raw archives in ignored storage. The JSON members total 61,447,030 uncompressed bytes. The audit observed 1,585 unique paper IDs, zero duplicate paper keys, zero cross-split IDs, and zero schema-invalid paper records in the fields audited. It identified one train paper without usable body text. Blank strings and null section headings retain their source positions. Evidence checks used structural counts. [Ingestion commands](README.md#local-qasper-audit-and-ingestion)
+
+| Split | Verified papers | Verified questions | Answer records with evidence / total | Body + abstract words | Blank paragraphs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Train | 888 | 2,593 | 2,308 / 2,675 | 3,423,680 | 805 |
+| Dev | 281 | 1,005 | 1,552 / 1,764 | 1,008,263 | 328 |
+| Test | 416 | 1,451 | 3,110 / 3,554 | 1,454,388 | 404 |
+| Total | 1,585 | 5,049 | 6,970 / 7,993 | 5,886,331 | 1,537 |
+
+Whitespace-delimited body and abstract lengths exclude titles, section headings, and captions. The audit also found 20 blank or unnamed headings and zero blank abstracts. The raw archive README confirms that paper text was extracted from S2ORC and gives no version mapping for the individual papers. [Pinned release metadata](https://huggingface.co/datasets/allenai/qasper/resolve/fdc9d8214fbab5dd782958601db4d678e6934a54/dataset_infos.json)
+
+#### Source-version and provider review
+
+On January 1, 2027, screened exactly ten deterministic candidates per split. The legacy `export.arxiv.org/oai2` endpoint returned HTTP 301 to `oaipmh.arxiv.org/oai`. The current endpoint returned 30 `arXivRaw` records through sequential requests at least 3.5 seconds apart. Cached responses were reused. The successful requests used system curl after Python's initial request could not verify the certificate chain. `arXivRaw` returned dates and identifiers for historical versions with a single record-level license. The versioned abstract pages supplied the license for each reviewed version. [arXiv OAI documentation](https://info.arxiv.org/help/oa/index.html) · [API terms and limits](https://info.arxiv.org/help/api/tou.html) · [License guidance](https://info.arxiv.org/help/license/index.html) · [Version-specific reuse guidance](https://info.arxiv.org/help/license/reuse.html)
+
+| Split | Inspected | Distribution-only signal | NC/SA signal | Allowlisted signal, unresolved | Cleared |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Train | 10 | 9 | 1 | 0 | 0 |
+| Dev | 10 | 8 | 0 | 2 | 0 |
+| Test | 10 | 10 | 0 | 0 | 0 |
+
+The distribution-only and NC/SA signals excluded those 28 papers from this initial screen. For papers with multiple versions, the OAI signal alone gives no conclusion about an earlier version's license.
+
+- **`1805.07133`, dev.** arXiv lists one version and its version page declares CC0. The QASPER abstract matches the arXiv abstract after normalization. Comparison against text extracted from the versioned PDF gave 10 of 44 whole body paragraphs as exact normalized matches. TeX and PDF passages corroborated the provenance, while the remaining normalized body and any third-party material still need reconciliation. [Versioned arXiv record](https://arxiv.org/abs/1805.07133v1) · [CC0 terms and limitations](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en)
+- **`2004.02192`, dev.** All three version pages show CC BY 4.0. The QASPER abstract matches v1 and v2 after normalization. The exact body match, the provenance of third-party social-media content, and the provider grant remain unverified. [arXiv v1](https://arxiv.org/abs/2004.02192v1) · [arXiv v2](https://arxiv.org/abs/2004.02192v2) · [arXiv v3](https://arxiv.org/abs/2004.02192v3)
+- **Gemini.** Google asks the API client to grant a sublicensable license for submitted content. CC BY 4.0 is non-sublicensable, so this review could not establish authority to grant Google's terms from the CC BY label alone. Unpaid service terms generally permit product improvement and human review, with regional exceptions. Google requires paid services for API clients made available to users in the EEA, Switzerland, or the UK. The launch scope and authority to grant Google's terms need review before serving or sending corpus passages. [Google APIs Terms, §5(b)](https://developers.google.com/terms#b_submission_of_content) · [Gemini Additional Terms](https://ai.google.dev/gemini-api/terms) · [CC BY 4.0 legal code](https://creativecommons.org/licenses/by/4.0/legalcode.en)
+- **Supabase.** The terms require necessary rights and consents for customer data and grant Supabase a license for service operation, plus separate terms on aggregated data. An accepted review must account for storage and processing under these terms. [Supabase Terms, §§8–9](https://supabase.com/terms)
+
+Reproduce the screen with the `audit --candidates 10` command and the current arXiv `GetRecord` endpoint, one request at a time with a minimum three-second gap. Cache XML locally, reuse recorded responses, and honor any `Retry-After` response. The first dev candidate request is an example. [Official arXiv request limits](https://info.arxiv.org/help/api/tou.html)
+
+```sh
+mkdir -p data/raw/qasper-v0.3/arxiv-oai
+curl -q --fail --silent --show-error --max-time 12 --max-filesize 131072 --proto '=https' \
+  --user-agent 'VeriScope-QASPER-license-audit/1.0 (https://github.com/Akkiafk/VeriScope)' \
+  --output data/raw/qasper-v0.3/arxiv-oai/1805.07133.xml \
+  'https://oaipmh.arxiv.org/oai?verb=GetRecord&metadataPrefix=arXivRaw&identifier=oai%3AarXiv.org%3A1805.07133'
+```
+
+The ignored audit report is 8,495 bytes and the ignored review manifest with the 30 observed dispositions is 16,927 bytes. An actual QASPER build using that manifest refused to generate artifacts and left no output directory. Production chunk counts, lengths, artifact sizes, and embedding volume are unavailable pending clearance.
+
+#### Fixture output and checks
+
+- The deterministic synthetic CLI fixture generated nine chunks across three papers and three official split slots. Minimum, median, mean, maximum, and nearest-rank p95 were 3, 7, 9, 17, and 17 words, with zero empty chunks and duplicate chunk IDs. Its chunks, rights file, manifest, and combined evaluation files occupied 5,976, 2,454, 1,276, and 636 bytes, respectively. Two independent fixture builds produced byte-identical output. These measurements describe the fixture. [Fixture and CLI tests](pipeline/tests/test_qasper_ingest.py)
+- A hypothetical 30-paper run at 20 chunks per paper would need 600 input embeddings and 600 API requests at one input per request. At 250 words per chunk and an assumed 1.5 model tokens per word, it would use about 225,000 tokens. The recorded 100 requests/min, 30,000 tokens/min, and 1,000 requests/day yield about 7.5 quota-minutes at the stricter minute rate and 60% of one day's request allowance. Actual workload depends on the cleared corpus and measured token counts. Retries and query traffic require separate budget. [Observed quotas](#observed-free-tier-limits)
+- `.venv/bin/python -m pytest -q` passed 106 Python tests, including 39 new offline cases. Python dependency integrity and the offline requirements dry run passed. From `apps/web`, all 57 existing tests passed with the existing Node.js module-type warning. npm dependency integrity, lint, and typecheck passed. `git diff --check` passed. Web build and deployment checks were outside this offline checkpoint.
+- For a minimal fallback, obtain explicit processing and public-use permission for three original owner-authored research notes, one per split, with separately authored questions and evidence. A separate research-paper option is publisher versions from post-2015 ACL-sponsored proceedings under CC BY 4.0, after per-paper exclusions and the provider grant are resolved. Either fallback would use a distinct corpus and evaluation protocol. [ACL Anthology licensing policy](https://aclanthology.org/faq/copyright/)
+
+### Independent Phase 2.1 review
+
+**The owner accepted the independent review and fixes. The offline Phase 2.1 implementation is complete.** The default corpus excludes evaluation annotations and rights evidence notes. Local scoring export requires an explicitly chosen directory outside the corpus. The rights gate requires affirmative approval for public excerpts, Gemini processing, and Supabase storage. The parser rejects malformed scoring fields and duplicate question IDs within a paper. Artifact retries reject symbolic links and special files.
+
+- Both cached archives independently matched the published SHA-256 values. The audit reproduced 1,585 distinct papers and 5,049 questions in their official splits with zero cross-split overlap. Audit output was byte-identical across two Python hash seeds. The audit shortlist matched the local review manifest, with 28 excluded and two unresolved. The real build refused clearance and created neither corpus nor scoring output.
+- All 118 Python tests passed, including independent fixture builds with byte-identical corpus and scoring artifacts. A separate sweep verified word limits, overlap, full coverage, and provenance across 22,500 synthetic paragraph configurations. Python dependency integrity and the offline requirements dry run passed. All 57 web tests, npm dependency integrity, lint, typecheck, and an isolated webpack production build passed. The web tests emitted the existing Node module-type warning.
+- The fallback review identified NASA Mars entry and descent papers and NIST smoke-alarm research reports as promising collections. The time-boxed metadata review did not clear a 15–20 document collection for worldwide managed use. The files' third-party contents, complete text extraction, and provider rights still need review. [NASA candidate](https://ntrs.nasa.gov/citations/20210024629) · [NASA reuse guidance](https://sti.nasa.gov/disclaimers/) · [NIST candidate](https://www.nist.gov/publications/study-performance-current-smoke-alarms-new-fire-and-nuisance-tests-prescribed-ansiul) · [NIST reuse guidance](https://www.nist.gov/nist-research-library/library-faqs)
+
 ## Remaining risks and next checkpoint
+
+Database and retrieval development can proceed independently using synthetic or explicitly authorized integration fixtures. Production indexing and corpus-based baselines require a rights-cleared corpus.
 
 - The cause of the earlier SQL Editor temporary-table error, SQLSTATE `42P01` (undefined table), remains unresolved.
 - The local `sslmode=require` setting encrypts traffic and leaves server identity unverified. [PostgreSQL SSL modes](https://www.postgresql.org/docs/17/libpq-ssl.html#LIBPQ-SSL-PROTECTION)
 - Sustained provider quotas, cross-instance load, database pool capacity, and public abuse controls remain open before serving public RAG traffic.
-- The next planned checkpoint is Phase 2 dataset due diligence. Verify QASPER terms and attribution before ingestion or redistribution, then record the dataset version and train, development, and held-out split policy.
+- The owner can authorize a focused rights review of the NASA collection or continue QASPER clearance. Verify authority for public excerpts, worldwide Gemini processing, Supabase storage, and the launch region before building a production corpus and measuring its embedding budget.
